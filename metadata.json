@@ -1,0 +1,6 @@
+{
+  "name": "NexoraTV",
+  "description": "A premium cinematic entertainment experience for movies, series, and anime with auto-save resume tracking, custom HTML5 media engine, watchlist utilities, animated comments, custom ratings, and dashboard integrations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

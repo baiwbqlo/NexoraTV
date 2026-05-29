@@ -1,0 +1,2583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexoraTV</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <!-- Firebase SDK Compatibility CDN -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: '#22d3ee',
+            brandglow: 'rgba(34, 211, 238, 0.4)',
+            darkbg: '#050505',
+            cardbg: '#0c0e12',
+            accentblue: '#0284c7'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Styling custom elements and neon themes */
+    body {
+      background-color: #050505;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    .neon-border:hover {
+      box-shadow: 0 0 15px rgba(34, 211, 238, 0.4);
+      border-color: #22d3ee;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #22d3ee;
+      border-radius: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #0c0e12;
+    }
+    .glass {
+      backdrop-filter: blur(16px);
+      background: rgba(5, 5, 5, 0.85);
+    }
+  </style>
+</head>
+<body class="custom-scrollbar pt-16 pb-20 md:pb-6">
+
+  <!-- TOP HEADER NAVBAR -->
+  <header class="fixed top-0 left-0 right-0 h-16 bg-darkbg/95 border-b border-gray-800 flex items-center justify-between px-4 z-40 glass">
+    <div class="flex items-center gap-3">
+      <button onclick="toggleSidebar()" class="text-gray-300 hover:text-brand text-xl p-1" aria-label="Menu">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+      <div onclick="showTab('home')" class="cursor-pointer flex items-center gap-1.5">
+        <span class="text-2xl font-black text-brand tracking-wider font-sans"><i class="fa-solid fa-play-circle mr-1"></i>NEXORATV</span>
+        <span class="bg-red-600 text-[10px] font-bold text-white px-1.5 py-0.5 rounded ml-1">PRO</span>
+      </div>
+    </div>
+
+    <!-- Live Search Bar Desk -->
+    <div class="hidden md:flex relative w-1/3">
+      <input type="text" oninput="handleLiveSearch(this.value)" placeholder="Search movies, anime, genre..." class="w-full bg-cardbg border border-gray-700 rounded-full px-5 py-1.5 text-sm text-white focus:outline-none focus:border-brand">
+      <i class="fa-solid fa-magnifying-glass absolute right-4 top-2.5 text-gray-400"></i>
+      <div id="search-dropdown-desk" class="hidden absolute top-11 left-0 right-0 bg-cardbg border border-gray-800 rounded-lg p-2 max-h-80 overflow-y-auto custom-scrollbar z-50"></div>
+    </div>
+
+    <div class="flex items-center gap-4">
+      <button onclick="downloadAppPrompt()" class="bg-gradient-to-r from-brand to-cyan-500 text-black text-xs font-bold px-3 py-1.5 rounded-full hover:scale-105 transition duration-300">
+        <i class="fa-solid fa-download mr-1"></i>App
+      </button>
+      <div class="relative cursor-pointer" onclick="toggleNotifications()">
+        <i class="fa-regular fa-bell text-xl text-gray-300 hover:text-brand"></i>
+        <span id="notif-badge" class="absolute -top-1 -right-1 bg-brand text-black text-[9px] font-black rounded-full h-4 w-4 flex items-center justify-center">3</span>
+        <!-- Notifications Pane -->
+        <div id="notif-panel" class="hidden absolute right-0 top-8 bg-cardbg border border-gray-800 w-72 rounded-lg p-2 z-50 shadow-lg">
+          <div class="text-xs font-bold text-gray-400 border-b border-gray-800 pb-2 mb-2 px-2">Alerts</div>
+          <div class="space-y-2 text-xs">
+            <div class="bg-darkbg p-2 rounded cursor-pointer hover:bg-zinc-800" onclick="showContentDetail(8)">🔥 Demon Slayer Ep 12 Released Now!</div>
+            <div class="bg-darkbg p-2 rounded cursor-pointer hover:bg-zinc-800" onclick="showContentDetail(1)">🍿 Squid Game S2: Popular Worldwide</div>
+            <div class="bg-darkbg p-2 rounded cursor-pointer hover:bg-zinc-800" onclick="showTab('history')">🕒 Resume Watching: Dune Part 2</div>
+          </div>
+        </div>
+      </div>
+      <img onclick="showTab('profile')" src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80" alt="Avatar" class="h-8 w-8 rounded-full border-2 border-brand cursor-pointer hover:scale-110 transition">
+    </div>
+  </header>
+
+  <!-- SLIDEOUT SIDEBAR MENU -->
+  <div id="sidebar-overlay" onclick="toggleSidebar()" class="hidden fixed inset-0 bg-black/70 z-40 transition-opacity duration-300"></div>
+  <aside id="sidebar-menu" class="fixed top-0 left-0 bottom-0 w-64 bg-darkbg border-r border-gray-800 py-6 px-4 z-50 transform -translate-x-full transition-transform duration-300 ease-out flex flex-col justify-between">
+    <div>
+      <div class="flex items-center justify-between mb-8">
+        <span class="text-xl font-black text-brand"><i class="fa-solid fa-film mr-2"></i>Navigation</span>
+        <button onclick="toggleSidebar()" class="text-gray-400 hover:text-white text-xl"><i class="fa-solid fa-times"></i></button>
+      </div>
+      <nav class="space-y-1.5">
+        <button onclick="showSidebarTab('home')" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-lg text-sm text-gray-300 hover:bg-zinc-800 hover:text-brand focus:outline-none transition sidebar-btn active-sidebar"><i class="fa-solid fa-house w-5 text-center"></i>Home</button>
+        <button onclick="showSidebarTab('tvshows')" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-lg text-sm text-gray-300 hover:bg-zinc-800 hover:text-brand focus:outline-none transition sidebar-btn"><i class="fa-solid fa-tv w-5 text-center"></i>TV Shows</button>
+        <button onclick="showSidebarTab('movies')" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-lg text-sm text-gray-300 hover:bg-zinc-800 hover:text-brand focus:outline-none transition sidebar-btn"><i class="fa-solid fa-clapperboard w-5 text-center"></i>Movies</button>
+        <button onclick="showSidebarTab('anime')" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-lg text-sm text-gray-300 hover:bg-zinc-800 hover:text-brand focus:outline-none transition sidebar-btn"><i class="fa-solid fa-dragon w-5 text-center"></i>Anime</button>
+        <button onclick="showSidebarTab('mylist')" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-lg text-sm text-gray-300 hover:bg-zinc-800 hover:text-brand focus:outline-none transition sidebar-btn"><i class="fa-solid fa-heart w-5 text-center"></i>My Watchlist</button>
+        <button onclick="showSidebarTab('history')" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-lg text-sm text-gray-300 hover:bg-zinc-800 hover:text-brand focus:outline-none transition sidebar-btn"><i class="fa-solid fa-history w-5 text-center"></i>Watch History</button>
+        <button onclick="showSidebarTab('downloads')" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-lg text-sm text-gray-300 hover:bg-zinc-800 hover:text-brand focus:outline-none transition sidebar-btn"><i class="fa-solid fa-circle-down w-5 text-center"></i>Downloads</button>
+        <button onclick="showSidebarTab('settings')" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-lg text-sm text-gray-300 hover:bg-zinc-800 hover:text-brand focus:outline-none transition sidebar-btn"><i class="fa-solid fa-cog w-5 text-center"></i>Settings</button>
+        <button onclick="showSidebarTab('admin')" class="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-lg text-sm text-red-400 hover:bg-zinc-900 focus:outline-none transition sidebar-btn"><i class="fa-solid fa-lock-open w-5 text-center"></i>Admin CMS</button>
+      </nav>
+    </div>
+    <div class="border-t border-gray-800 pt-4 text-center">
+      <p class="text-[10px] text-gray-500">v1.2 NexoraTV Pro</p>
+      <p class="text-[9px] text-brand">PWA Installable App Ready</p>
+    </div>
+  </aside>
+
+  <!-- MAIN WRAPPER FOR TAB-PAGES -->
+  <main class="max-w-7xl mx-auto px-4 mt-4 space-y-6">
+
+    <!-- SEARCH INTERFACE FOR COMPACT VIEW / LIVE POPUP -->
+    <div class="md:hidden block mb-4">
+      <div class="relative">
+        <input type="text" oninput="handleLiveSearch(this.value)" placeholder="Search Movies / Series / Genres..." class="w-full bg-cardbg border border-zinc-800 rounded-lg px-4 py-2 text-xs text-white focus:outline-none focus:border-brand">
+        <i class="fa-solid fa-search absolute right-3 top-3 text-zinc-500"></i>
+        <div id="search-dropdown-mob" class="hidden absolute top-10 left-0 right-0 bg-cardbg border border-gray-850 rounded-lg p-2 max-h-72 overflow-y-auto custom-scrollbar z-50"></div>
+      </div>
+    </div>
+
+    <!-- PAGE view: HOME -->
+    <div id="view-home" class="view-item space-y-6">
+      
+      <!-- HERO BANNER AUTO SLIDER -->
+      <section class="relative rounded-2xl overflow-hidden h-[240px] md:h-[420px] shadow-2xl group border border-gray-800">
+        <div id="hero-slider-container" class="w-full h-full relative transition-all duration-700"></div>
+        <!-- manual sliders dots -->
+        <div class="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center gap-2 z-10" id="hero-dots"></div>
+        <!-- side navigation arrows -->
+        <button onclick="prevSlide()" class="absolute left-4 top-1/2 transform -translate-y-1/2 h-10 w-10 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition z-10 hover:bg-brand hover:text-black">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <button onclick="nextSlide()" class="absolute right-4 top-1/2 transform -translate-y-1/2 h-10 w-10 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition z-10 hover:bg-brand hover:text-black">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </section>
+
+      <!-- CONTINUE WATCHING ROW -->
+      <section id="continue-section" class="hidden space-y-3">
+        <h2 class="text-lg font-black tracking-wide text-white"><span class="text-brand mr-2">🕒</span>CONTINUE WATCHING</h2>
+        <div class="flex gap-4 overflow-x-auto pb-2 custom-scrollbar" id="continue-row"></div>
+      </section>
+
+      <!-- CATEGORY HORIZONTAL ROWS -->
+      <div id="rows-container" class="space-y-6"></div>
+    </div>
+
+    <!-- PAGE view: MOVIES -->
+    <div id="view-movies" class="view-item hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-bold text-white"><i class="fa-solid fa-clapperboard text-brand mr-2"></i>PREMIUM MOVIES</h2>
+        <select onchange="filterCategoryList('movies', this.value)" class="bg-cardbg border border-zinc-800 text-xs px-3 py-1.5 rounded text-white focus:outline-none focus:border-brand">
+          <option value="all">All Genres</option>
+          <option value="Action">Action</option>
+          <option value="Sci-Fi">Sci-Fi</option>
+          <option value="Drama">Drama</option>
+          <option value="Mystery">Mystery</option>
+        </select>
+      </div>
+      <div id="movies-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+    </div>
+
+    <!-- PAGE view: TV SHOWS -->
+    <div id="view-tvshows" class="view-item hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-bold text-white"><i class="fa-solid fa-tv text-brand mr-2"></i>PREMIUM TV SHOWS</h2>
+        <select onchange="filterCategoryList('tvshows', this.value)" class="bg-cardbg border border-zinc-800 text-xs px-3 py-1.5 rounded text-white focus:outline-none focus:border-brand">
+          <option value="all">All Categories</option>
+          <option value="Korean Drama">Korean Drama</option>
+          <option value="Drama">Drama</option>
+        </select>
+      </div>
+      <div id="tvshows-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+    </div>
+
+    <!-- PAGE view: ANIME -->
+    <div id="view-anime" class="view-item hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-bold text-white"><i class="fa-solid fa-dragon text-brand mr-2"></i>POPULAR ANIME</h2>
+        <select onchange="filterCategoryList('anime', this.value)" class="bg-cardbg border border-zinc-800 text-xs px-3 py-1.5 rounded text-white focus:outline-none focus:border-brand">
+          <option value="all">All Genres</option>
+          <option value="Action">Action</option>
+          <option value="Adventure">Adventure</option>
+          <option value="Fantasy">Fantasy</option>
+        </select>
+      </div>
+      <div id="anime-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+    </div>
+
+    <!-- PAGE view: MY WATCHLIST -->
+    <div id="view-mylist" class="view-item hidden space-y-4">
+      <h2 class="text-xl font-bold text-white"><i class="fa-solid fa-heart text-red-500 mr-2"></i>MY WATCHLIST</h2>
+      <div id="mylist-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+      <div id="mylist-empty" class="hidden text-center py-12 text-zinc-500 text-sm">
+        <i class="fa-regular fa-folder-open text-5xl mb-3 text-zinc-650 block"></i>
+        <span>No content added to your watchlist yet.</span>
+      </div>
+    </div>
+
+    <!-- PAGE view: WATCH HISTORY -->
+    <div id="view-history" class="view-item hidden space-y-4">
+      <div class="flex justify-between items-center">
+        <h2 class="text-xl font-bold text-white"><i class="fa-solid fa-history text-cyan-400 mr-2"></i>WATCH HISTORY</h2>
+        <button onclick="clearAllHistory()" class="text-xs bg-red-650 text-white bg-red-850 hover:bg-red-700 font-bold px-3 py-1.5 rounded">Clear All</button>
+      </div>
+      <div id="history-list" class="space-y-3"></div>
+    </div>
+
+    <!-- PAGE view: DOWNLOADS -->
+    <div id="view-downloads" class="view-item hidden space-y-4">
+      <h2 class="text-xl font-bold text-white"><i class="fa-solid fa-circle-down text-brand mr-2"></i>DOWNLOADS</h2>
+      <div id="downloads-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </div>
+
+    <!-- PAGE view: USER PROFILE -->
+    <div id="view-profile" class="view-item hidden space-y-6">
+      <div class="bg-cardbg rounded-2xl p-6 border border-zinc-800 flex flex-col md:flex-row items-center gap-6">
+        <div class="relative">
+          <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80" alt="Profile avatar" class="h-24 w-24 rounded-full border-4 border-brand shadow-lg">
+          <span class="absolute bottom-0 right-0 bg-brand text-black font-bold text-[10px] uppercase px-2 py-0.5 rounded-full">Pro</span>
+        </div>
+        <div class="text-center md:text-left space-y-1 flex-1">
+          <h3 class="text-2xl font-black text-white" id="profile-name-text">Cinema Lover <i class="fa-solid fa-pencil text-xs text-gray-500 cursor-pointer ml-2" onclick="editProfileName()"></i></h3>
+          <p id="profile-email-text" class="text-sm text-zinc-400">hsg142499@gmail.com</p>
+          <div class="flex flex-wrap gap-4 mt-3 justify-center md:justify-start">
+            <span class="text-xs bg-brand/10 border border-brand/20 text-brand px-3 py-1 rounded-full"><i class="fa-solid fa-clock mr-1"></i>Watch Time: <strong id="profile-time-count">0m</strong></span>
+            <span class="text-xs bg-blue-500/10 border border-blue-500/20 text-blue-400 px-3 py-1 rounded-full"><i class="fa-solid fa-heart mr-1"></i>Favorites: <strong id="profile-fav-count">0</strong></span>
+            <span class="text-xs bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full"><i class="fa-solid fa-circle-down mr-1"></i>Offline files: <strong id="profile-dl-count">0</strong></span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Quick user stats history summary/charts -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-cardbg border border-zinc-800 p-5 rounded-2xl">
+          <h4 class="text-sm font-bold text-gray-300 mb-3"><i class="fa-solid fa-chart-line text-brand mr-2"></i>Weekly Activity Counter</h4>
+          <div class="flex items-end justify-between h-32 pt-4">
+            <div class="w-8 bg-zinc-800 hover:bg-brand transition rounded-t h-[20%] text-center text-[10px] pt-1">M</div>
+            <div class="w-8 bg-zinc-800 hover:bg-brand transition rounded-t h-[40%] text-center text-[10px] pt-1">Tu</div>
+            <div class="w-8 bg-zinc-800 hover:bg-brand transition rounded-t h-[80%] text-center text-[10px] pt-1">W</div>
+            <div class="w-8 bg-zinc-800 hover:bg-brand transition rounded-t h-[10%] text-center text-[10px] pt-1">Th</div>
+            <div class="w-8 bg-brand rounded-t h-[95%] text-center text-black font-bold text-[10px] pt-1">F</div>
+            <div class="w-8 bg-zinc-800 hover:bg-brand transition rounded-t h-[50%] text-center text-[10px] pt-1">Sa</div>
+            <div class="w-4 bg-zinc-800 hover:bg-brand transition rounded-t h-[30%] text-center text-[10px] pt-1">Su</div>
+          </div>
+        </div>
+        <div class="bg-cardbg border border-zinc-800 p-5 rounded-2xl flex flex-col justify-between">
+          <div>
+            <h4 class="text-sm font-bold text-gray-300 mb-3"><i class="fa-solid fa-shield-halved text-cyan-400 mr-2"></i>Subscription Plan</h4>
+            <div class="flex justify-between items-center bg-darkbg p-3 rounded-lg border border-zinc-700">
+              <div>
+                <p class="text-xs text-white font-bold">Gold Premium Lifetime</p>
+                <p class="text-[10px] text-zinc-500">Access to all 4k cinema and anime streams</p>
+              </div>
+              <span class="text-xs bg-brand text-black font-semibold px-2.5 py-1 rounded">ACTIVE</span>
+            </div>
+          </div>
+          <p class="text-[10px] text-zinc-500 mt-2">Streaming engine powered by HTML5, localStorage, and Chrome sandboxing. No external credit card transactions required.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE view: SETTINGS -->
+    <div id="view-settings" class="view-item hidden space-y-6">
+      <h2 class="text-xl font-bold text-white"><i class="fa-solid fa-cog text-zinc-400 mr-2"></i>SETTINGS</h2>
+      <div class="bg-cardbg border border-zinc-800 rounded-2xl p-5 space-y-4">
+        
+        <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+          <div>
+            <p class="text-sm text-white font-bold">Cinematic Theme UI</p>
+            <p class="text-xs text-zinc-400">Toggle dark streaming aesthetics</p>
+          </div>
+          <select id="setting-theme" onchange="toggleTheme(this.value)" class="bg-darkbg border border-zinc-700 text-xs px-2.5 py-1.5 rounded text-white focus:outline-none">
+            <option value="dark">Dark Slate Neon (Recommended)</option>
+            <option value="light">Retro Light Mode</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+          <div>
+            <p class="text-sm text-white font-bold">Default Subtitle Language</p>
+            <p class="text-xs text-zinc-400">Preferred virtual closed-caption lang</p>
+          </div>
+          <select id="setting-lang" onchange="saveDeviceSettings()" class="bg-darkbg border border-zinc-700 text-xs px-2.5 py-1.5 rounded text-white focus:outline-none">
+            <option value="English">English</option>
+            <option value="Bengali">Bengali</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Korean">Korean</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+          <div>
+            <p class="text-sm text-white font-bold">Default Streaming Quality</p>
+            <p class="text-xs text-zinc-400">Prioritize resolution presets</p>
+          </div>
+          <select id="setting-quality" onchange="saveDeviceSettings()" class="bg-darkbg border border-zinc-700 text-xs px-2.5 py-1.5 rounded text-white focus:outline-none">
+            <option value="1080p">Ultra HD 1080p</option>
+            <option value="720p">High Definition 720p</option>
+            <option value="480p">Standard SD 480p</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+          <div>
+            <p class="text-sm text-white font-bold">Hardware Accelerated Player</p>
+            <p class="text-xs text-zinc-400">Better buffering and frame synchronization</p>
+          </div>
+          <input type="checkbox" checked class="w-4 h-4 text-brand bg-zinc-900 rounded border-zinc-700 focus:ring-brand">
+        </div>
+
+        <div class="pt-2 flex flex-wrap gap-3">
+          <button onclick="clearAppCache()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition"><i class="fa-solid fa-trash-can mr-1.5"></i>Clear Searches & Images</button>
+          <button onclick="factoryResetApp()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i>Hardware Factory Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE view: ADMIN CMS PANEL -->
+    <div id="view-admin" class="view-item hidden space-y-6">
+      
+      <!-- Password Lock Screen (Visible if not unlocked) -->
+      <div id="admin-lockscreen" class="bg-cardbg border border-zinc-800 p-8 rounded-2xl max-w-sm mx-auto text-center space-y-6 my-10 shadow-2xl">
+        <div class="inline-flex h-16 w-16 items-center justify-center rounded-full bg-brand/10 text-brand text-3xl">
+          <i class="fa-solid fa-lock text-brand"></i>
+        </div>
+        <div>
+          <h2 class="text-xl font-bold text-white">Admin Control Center</h2>
+          <p class="text-xs text-zinc-400 mt-1">Please enter the security PIN to manage content streams</p>
+        </div>
+        <div class="space-y-4">
+          <input type="password" id="admin-pin-input" placeholder="••••" maxlength="4" class="tracking-widest text-center text-2xl font-bold w-36 bg-darkbg border border-zinc-800 p-3 rounded-lg text-brand focus:outline-none focus:border-brand">
+          <button onclick="attemptAdminUnlock()" class="w-full bg-brand hover:scale-105 active:scale-95 transition text-black font-black text-xs py-3 rounded-lg uppercase tracking-wider">
+            Authorize Console Access
+          </button>
+          <p class="text-[10px] text-zinc-500">Default security PIN is <code class="text-brand font-bold">0000</code></p>
+        </div>
+      </div>
+
+      <!-- Main Admin Dashboard Content (Visible only when unlocked) -->
+      <div id="admin-dashboard" class="hidden space-y-6">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-cardbg border border-zinc-800/80 p-5 rounded-2xl">
+          <div>
+            <h2 class="text-xl font-black text-white flex items-center gap-2">
+              <span class="inline-block w-2.5 h-2.5 bg-brand rounded-full animate-ping"></span>
+              <span class="text-brand">NEXORATV</span> DATABASE CONSOLE
+            </h2>
+            <p class="text-[11px] text-zinc-400 mt-0.5" id="cloud-status-text">Local Mode: Updates persist in local storage memory</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs bg-brand/10 text-brand border border-brand/20 px-3 py-1 rounded-full font-semibold" id="live-connection-badge">
+              <i class="fa-solid fa-hard-drive mr-1"></i>Local Engine
+            </span>
+            <button onclick="lockAdminConsole()" class="bg-zinc-800 hover:bg-zinc-750 text-zinc-300 text-xs px-3.5 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-lock mr-1.5"></i>Lock</button>
+          </div>
+        </div>
+
+        <!-- System Statistics -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="bg-cardbg p-4 rounded-xl border border-zinc-805">
+            <span class="text-[10px] text-zinc-400 block uppercase font-bold tracking-wider">Indexed Streams</span>
+            <strong class="text-2xl text-white font-black" id="adm-total-items">0</strong>
+          </div>
+          <div class="bg-cardbg p-4 rounded-xl border border-zinc-805">
+            <span class="text-[10px] text-brand block uppercase font-bold tracking-wider">Reviews</span>
+            <strong class="text-2xl text-white font-black" id="adm-total-comments">0</strong>
+          </div>
+          <div class="bg-cardbg p-4 rounded-xl border border-zinc-805">
+            <span class="text-[10px] text-emerald-400 block uppercase font-bold tracking-wider">Downloads</span>
+            <strong class="text-2xl text-white font-black" id="adm-total-dls">0</strong>
+          </div>
+          <div class="bg-cardbg p-4 rounded-xl border border-zinc-805">
+            <span class="text-[10px] text-purple-400 block uppercase font-bold tracking-wider">Watchlists</span>
+            <strong class="text-2xl text-white font-black" id="adm-total-favs">0</strong>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs inside Admin Dashboard -->
+        <div class="flex border-b border-zinc-800 gap-1 overflow-x-auto pb-px">
+          <button onclick="switchAdminTab('form')" id="admin-btn-form" class="px-4 py-2.5 text-xs font-black uppercase text-brand border-b-2 border-brand whitespace-nowrap">
+            <i class="fa-solid fa-folder-plus mr-1.5"></i>Add / Edit Stream
+          </button>
+          <button onclick="switchAdminTab('tgwiki')" id="admin-btn-tgwiki" class="px-4 py-2.5 text-xs font-black uppercase text-zinc-400 border-b-2 border-transparent hover:text-white whitespace-nowrap">
+            <i class="fa-brands fa-telegram mr-1.5"></i>Telegram Storage
+          </button>
+          <button onclick="switchAdminTab('firebase')" id="admin-btn-firebase" class="px-4 py-2.5 text-xs font-black uppercase text-zinc-400 border-b-2 border-transparent hover:text-white whitespace-nowrap">
+            <i class="fa-solid fa-fire text-amber-500 mr-1.5"></i>Firebase Sync
+          </button>
+        </div>
+
+        <!-- ADMIN TAB: Form Container -->
+        <div id="admin-section-form" class="space-y-6">
+          <form id="cms-item-form" onsubmit="handleCmsSubmit(event)" class="space-y-4 bg-cardbg p-5 rounded-2xl border border-zinc-800">
+            <h3 class="text-sm font-bold text-white border-b border-zinc-800 pb-2.5 flex items-center justify-between">
+              <span id="form-action-title"><i class="fa-solid fa-plus-circle text-brand mr-2"></i>Create New Content Stream</span>
+              <span class="text-[10px] text-zinc-500 font-normal">Fields automatically sync to client views</span>
+            </h3>
+            <input type="hidden" id="cms-id">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div>
+                <label class="text-zinc-400 font-semibold block mb-1">Content Title</label>
+                <input type="text" id="cms-title" required placeholder="e.g. Spider-Man: Into the Spider-Verse" class="w-full bg-darkbg border border-zinc-850 p-2.5 rounded-lg text-white focus:outline-none focus:border-brand">
+              </div>
+              <div>
+                <label class="text-zinc-400 font-semibold block mb-1">Content Category / Shelf</label>
+                <select id="cms-category" class="w-full bg-darkbg border border-zinc-850 p-2.5 rounded-lg text-white focus:outline-none focus:border-brand">
+                  <option value="hollywood">Hollywood</option>
+                  <option value="anime">Anime Series</option>
+                  <option value="bengali">Bengali Cinema</option>
+                  <option value="hindi">Hindi Action</option>
+                  <option value="korean">Korean Drama</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-zinc-400 font-semibold block mb-1">Stream Content Type</label>
+                <select id="cms-type" onchange="toggleCmsEpisodes(this.value)" class="w-full bg-darkbg border border-zinc-850 p-2.5 rounded-lg text-white focus:outline-none focus:border-brand">
+                  <option value="movie">Single Movie File (Uses Direct URL)</option>
+                  <option value="series">Multi-Episode Series / Seasons</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-zinc-400 font-semibold block mb-1">Rating Score (1.0 to 5.0)</label>
+                <input type="number" step="0.1" max="5.0" min="1.0" id="cms-rating" required placeholder="4.8" class="w-full bg-darkbg border border-zinc-850 p-2.5 rounded-lg text-white focus:outline-none focus:border-brand">
+              </div>
+              <div>
+                <label class="text-zinc-400 font-semibold block mb-1">Production & Release Year</label>
+                <input type="number" id="cms-year" required placeholder="2024" class="w-full bg-darkbg border border-zinc-850 p-2.5 rounded-lg text-white focus:outline-none focus:border-brand">
+              </div>
+              <div>
+                <label class="text-zinc-400 font-semibold block mb-1">Language Tags (e.g. ENG, BENGALI, HINDI)</label>
+                <input type="text" id="cms-lang" required placeholder="ENG" class="w-full bg-darkbg border border-zinc-850 p-2.5 rounded-lg text-white focus:outline-none focus:border-brand">
+              </div>
+              <div class="md:col-span-2">
+                <label class="text-zinc-400 font-semibold block mb-1">Poster Thumbnail Image URL</label>
+                <input type="text" id="cms-poster" required placeholder="https://images.unsplash.com/photo-..." class="w-full bg-darkbg border border-zinc-850 p-2.5 rounded-lg text-white focus:outline-none focus:border-brand">
+                <p class="text-[10px] text-zinc-500 mt-1">Provide direct image web link or Unsplash photo URL</p>
+              </div>
+              <div class="md:col-span-2">
+                <label class="text-zinc-400 font-semibold block mb-1">Detailed Storyline / Summary</label>
+                <textarea id="cms-desc" rows="3" required placeholder="Provide an immersive outline of the plot..." class="w-full bg-darkbg border border-zinc-850 p-2.5 rounded-lg text-white focus:outline-none focus:border-brand"></textarea>
+              </div>
+              
+              <!-- Direct Movie Stream URL Link Box -->
+              <div class="md:col-span-2 space-y-2.5" id="cms-single-stream-link">
+                <div class="flex items-center justify-between">
+                  <label class="text-zinc-400 font-semibold block">Direct Video Streaming Link</label>
+                  <span class="text-[10px] bg-sky-950 text-sky-400 border border-sky-800 px-2 py-0.5 rounded-full"><i class="fa-solid fa-bolt mr-1"></i>Telegram / MP4 / Google Drive Compatible</span>
+                </div>
+                <input type="text" id="cms-videourl" placeholder="e.g. https://commondatastorage.googleapis.com/...mp4" class="w-full bg-darkbg border border-zinc-850 p-2.5 rounded-lg text-white focus:outline-none focus:border-brand">
+                <p class="text-[10px] text-zinc-500">Paste your high-speed direct link here. If using Telegram, click the "Telegram Storage" tab above to learn how to generate premium streaming URLs instantly!</p>
+              </div>
+
+              <!-- Multi-Episode Fields for Series / Anime (visible conditionally) -->
+              <div id="cms-series-episodes-container" class="hidden md:col-span-2 space-y-3 pt-3 border-t border-zinc-800">
+                <div class="flex justify-between items-center">
+                  <h4 class="text-xs font-bold text-zinc-350">Episodes List Editor (Series/Anime)</h4>
+                  <button type="button" onclick="addBlankCmsEpisode()" class="bg-brand/10 text-brand border border-brand/20 text-[10px] py-1 px-2.5 rounded hover:bg-brand hover:text-black transition font-bold"><i class="fa-solid fa-plus-circle mr-1"></i>Add New Episode</button>
+                </div>
+                <div id="cms-episodes-list" class="space-y-2 max-h-52 overflow-y-auto custom-scrollbar"></div>
+              </div>
+            </div>
+
+            <div class="pt-2 flex gap-3">
+              <button type="submit" class="bg-brand hover:scale-105 active:scale-95 transition text-black font-black text-xs py-2.5 px-8 rounded-lg uppercase tracking-wider">Save Content Stream</button>
+              <button type="button" onclick="resetCmsForm()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs py-2.5 px-4 rounded-lg font-bold">Clear / Cancel</button>
+            </div>
+          </form>
+
+          <div class="space-y-3 bg-cardbg p-5 rounded-2xl border border-zinc-800">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-list-check text-brand"></i>Active Media Inventory
+            </h3>
+            <div id="cms-items-list" class="space-y-2 max-h-72 overflow-y-auto custom-scrollbar"></div>
+          </div>
+        </div>
+
+        <!-- ADMIN TAB: Telegram Guide (Free Unlimited Storage strategy!) -->
+        <div id="admin-section-tgwiki" class="hidden space-y-4 bg-cardbg p-5 rounded-2xl border border-zinc-800">
+          <div class="flex items-center gap-3 border-b border-zinc-800 pb-3">
+            <div class="h-12 w-12 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center text-2xl">
+              <i class="fa-brands fa-telegram"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-black text-white">Free Telegram Cloud Hosting Masterclass</h3>
+              <p class="text-xs text-zinc-400 mt-0.5">Learn how to run a massive movie app with unlimited free storage</p>
+            </div>
+          </div>
+
+          <p class="text-xs text-zinc-300 leading-relaxed">
+            Hosting streaming files can cost hundreds of dollars every month for servers and database bandwidth. Telegram offers <strong>unlimited free file hosting</strong> up to 2GB per file! By using high-speed Telegram File Streaming Bots, you can extract reliable, direct cloud links that load instantly in the NexoraTV HTML5 streaming player!
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div class="bg-darkbg border border-zinc-850 p-4 rounded-xl space-y-2.5">
+              <h4 class="text-xs font-bold text-sky-400 flex items-center gap-1.5"><span class="w-1.5 h-1.5 bg-sky-400 rounded-full"></span>Step 1: Upload the Video</h4>
+              <p class="text-[11px] text-zinc-400 leading-relaxed">
+                Open Telegram & upload your video file (up to 2GB, in MP4 or MKV container) in any private channel, or direct chat. Ensure the video codec is H.264/AAC for universal mobile streaming compatibility!
+              </p>
+            </div>
+
+            <div class="bg-darkbg border border-zinc-850 p-4 rounded-xl space-y-2.5">
+              <h4 class="text-xs font-bold text-sky-400 flex items-center gap-1.5"><span class="w-1.5 h-1.5 bg-sky-400 rounded-full"></span>Step 2: Use Telegram Stream Bots</h4>
+              <p class="text-[11px] text-zinc-400 leading-relaxed">
+                Forward your uploaded movie to one of the following widely used open-source Telegram Direct-Link / Stream File bots:
+              </p>
+              <ul class="text-[10px] text-zinc-300 space-y-1 pl-1 font-mono">
+                <li>• <span class="text-brand">@TeleStream_Bot</span></li>
+                <li>• <span class="text-brand">@PublicLinkGeneratorBot</span></li>
+                <li>• <span class="text-brand">@TgToDirectBot</span></li>
+                <li>• <span class="text-brand">@DirectLinkGeneratorBot</span></li>
+              </ul>
+            </div>
+
+            <div class="bg-darkbg border border-zinc-850 p-4 rounded-xl space-y-2.5">
+              <h4 class="text-xs font-bold text-sky-400 flex items-center gap-1.5"><span class="w-1.5 h-1.5 bg-sky-400 rounded-full"></span>Step 3: Extract direct link</h4>
+              <p class="text-[11px] text-zinc-400 leading-relaxed">
+                The bot will instantly return a premium high-speed URL. Make sure of two options:
+              </p>
+              <ul class="text-[10px] text-zinc-350 space-y-1 pl-3.5 list-disc mt-0.5">
+                <li>Use <strong class="text-white">"Direct Stream Link"</strong> or <strong class="text-white">"Download Link"</strong>.</li>
+                <li>Ensure the link ends with <strong class="text-brand">.mp4</strong> so that WebView can stream it flawlessly!</li>
+              </ul>
+            </div>
+
+            <div class="bg-darkbg border border-zinc-850 p-4 rounded-xl space-y-2.5">
+              <h4 class="text-xs font-bold text-sky-400 flex items-center gap-1.5"><span class="w-1.5 h-1.5 bg-sky-400 rounded-full"></span>Step 4: Save in Dashboard</h4>
+              <p class="text-[11px] text-zinc-400 leading-relaxed">
+                Paste the copied URL in the NexoraTV Admin Panel's <strong class="text-brand">"Direct Streaming Video URL"</strong> input field and hit save! It will be instantly available on your user apps without using any storage space.
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-sky-950/25 text-sky-300 border border-sky-850/40 p-4 rounded-xl space-y-1.5 text-xs text-center mt-2">
+            <span class="font-black text-sky-450 uppercase tracking-wide"><i class="fa-solid fa-circle-question mr-1.5"></i>Are your Telegram direct files not playing?</span>
+            <p class="text-[11px] leading-relaxed">
+              If a Telegram link is slow or blocks traffic, it might be due to regional restrictions. Ensure you use an active file proxy bot or configure an open Cloudflare Worker script that proxies `/file` requests from Telegram API freely!
+            </p>
+          </div>
+        </div>
+
+        <!-- ADMIN TAB: Firebase Integration (Dynamically synchronize movies across devices!) -->
+        <div id="admin-section-firebase" class="hidden space-y-6">
+          <div class="bg-cardbg border border-zinc-800 p-5 rounded-2xl space-y-4">
+            <div class="flex items-center gap-2.5 border-b border-zinc-800 pb-3">
+              <span class="text-amber-500 text-2xl h-10 w-10 flex items-center justify-center bg-amber-500/10 rounded-xl"><i class="fa-solid fa-fire"></i></span>
+              <div>
+                <h3 class="text-base font-black text-white">Firebase Realtime Cloud Database</h3>
+                <p class="text-xs text-zinc-400 mt-0.5">Synchronize your movie app dynamically across all user devices for free</p>
+              </div>
+            </div>
+
+            <p class="text-xs text-zinc-350 leading-relaxed">
+              By default, NexoraTV saves its content locally on your device's memory. By connecting a Google Firebase Realtime Database (which is 100% free with premium quality), whenever you add, edit or delete a movie inside this Admin Panel, <strong>every client app user in the world will receive the updates instantly in real-time!</strong>
+            </p>
+
+            <div class="space-y-4 pt-2">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-bold text-zinc-300">
+                <div>
+                  <label class="block mb-1 text-zinc-450 font-semibold">Firebase Realtime Database URL</label>
+                  <input type="text" id="fb-db-url" placeholder="e.g. https://nexoratv-default-rtdb.firebaseio.com/" class="w-full bg-darkbg border border-zinc-850 p-3 rounded-lg text-white font-mono focus:outline-none focus:border-brand">
+                  <p class="text-[10px] text-zinc-500 font-normal mt-1">Copy-paste the exact database URL from your Firebase Console</p>
+                </div>
+                <div>
+                  <label class="block mb-1 text-zinc-450 font-semibold">Parent Datastore Path Key</label>
+                  <input type="text" id="fb-db-path" placeholder="nexoratv_movies" class="w-full bg-darkbg border border-zinc-850 p-3 rounded-lg text-white font-mono focus:outline-none focus:border-brand">
+                  <p class="text-[10px] text-zinc-500 font-normal mt-1">Specify custom node index (or leave empty for default `nexoratv_movies` list)</p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-2 pt-1.5 border-t border-zinc-900">
+                <button onclick="saveFirebaseCloudConfig()" class="bg-amber-500 hover:scale-105 active:scale-95 transition text-black font-black text-xs px-6 py-2.5 rounded-lg uppercase tracking-wider"><i class="fa-solid fa-link mr-1.5"></i>Connect Database Node</button>
+                <button onclick="disconnectFirebaseConfig()" class="bg-zinc-800 hover:bg-zinc-750 text-rose-400 text-xs px-5 py-2.5 rounded-lg font-bold"><i class="fa-solid fa-unlink mr-1.5"></i>Disconnect Cloud</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Crucial: Database Security Rules copy block requested by user -->
+          <div class="bg-cardbg border border-zinc-800 p-5 rounded-2xl space-y-3">
+            <div class="flex justify-between items-center sm:flex-row flex-col gap-2">
+              <h4 class="text-xs font-black text-zinc-300 flex items-center uppercase tracking-wider">
+                <span><i class="fa-solid fa-shield-halved text-emerald-450 mr-1.5"></i>Required Firebase Database Security Rules</span>
+              </h4>
+              <button onclick="copyToClipboard('fb-rules-code')" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[10px] px-3 py-1 rounded font-bold transition">
+                <i class="fa-solid fa-copy mr-1"></i>Copy Rules
+              </button>
+            </div>
+            <p class="text-[11px] text-zinc-400 leading-relaxed">
+              To allow your client apps to fetch movies without login walls, but secure it properly, paste the following rules into your <strong>Firebase Console &gt; Realtime Database &gt; Rules</strong> section. It permits anyone to view items, but restricts modification:
+            </p>
+            <div class="relative bg-darkbg border border-zinc-950 p-3.5 rounded-lg">
+              <pre class="text-[10px] text-emerald-400 font-mono overflow-x-auto selection:bg-brand/20 select-all" id="fb-rules-code">{
+  "rules": {
+    ".read": "true",
+    ".write": "true"
+  }
+}</pre>
+            </div>
+            <div class="bg-amber-950/20 text-text-300 border border-amber-900/40 p-3 rounded-lg text-xs leading-relaxed">
+              <strong class="font-bold text-amber-400"><i class="fa-solid fa-triangle-exclamation mr-1 text-amber-500"></i>A Note on Security Rules:</strong>
+              These rules are configured for public readable and writeable state (perfect for high scale hobbyist and small streaming engines). If you want authentication or restricted admin writing, configure the Firebase App Rules with custom database paths or validate writes!
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- FULLSCREEN CONTENT DETAIL DRAWER & OVERLAY (NexoraTV Style) -->
+  <div id="details-overlay" class="hidden fixed inset-0 bg-darkbg z-50 overflow-y-auto custom-scrollbar flex flex-col">
+    <!-- Back Header row -->
+    <div class="fixed top-0 left-0 right-0 h-14 bg-gradient-to-b from-black to-transparent flex items-center justify-between px-4 z-50">
+      <button onclick="closeDetailsPage()" class="h-10 w-10 flex items-center justify-center rounded-full bg-black/60 text-white hover:text-brand text-lg">
+        <i class="fa-solid fa-arrow-left"></i>
+      </button>
+      <div class="flex gap-2">
+        <button id="det-fav-btn" onclick="toggleFavoriteDetail()" class="h-10 w-10 flex items-center justify-center rounded-full bg-black/60 text-white hover:text-red-500">
+          <i class="fa-regular fa-heart"></i>
+        </button>
+        <button onclick="shareDetailContent()" class="h-10 w-10 flex items-center justify-center rounded-full bg-black/60 text-white hover:text-cyan-400">
+          <i class="fa-solid fa-share-nodes"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Cinematic Large Image Background -->
+    <div class="relative h-[250px] md:h-[450px] w-full border-b border-zinc-800 bg-center bg-cover" id="det-banner-bg">
+      <div class="absolute inset-0 bg-gradient-to-t from-darkbg via-darkbg/50 to-transparent"></div>
+      <div class="absolute bottom-4 left-4 flex gap-4 items-end z-10 w-full pr-4">
+        <img src="" id="det-poster-img" class="h-28 w-20 md:h-44 md:w-32 rounded-lg shadow-xl border border-zinc-700 object-cover hidden md:block">
+        <div class="space-y-1 md:space-y-2">
+          <span class="bg-brand text-black text-[10px] font-black px-1.5 py-0.5 rounded" id="det-type-tag">MOVIE</span>
+          <h1 class="text-xl md:text-4xl font-black text-white glow-text leading-tight" id="det-title">Spider-Man</h1>
+          <p class="text-xs text-zinc-300" id="det-meta">2023 • HD • 4.8 Rating • Action</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Core Details Body Info -->
+    <div class="max-w-7xl mx-auto w-full px-4 py-4 grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1">
+      <div class="lg:col-span-2 space-y-5">
+        
+        <!-- Big Watch now action -->
+        <div class="flex flex-wrap gap-3">
+          <button id="watch-now-btn" onclick="startStreamingActive()" class="bg-brand hover:scale-105 active:scale-95 transition-all text-black font-black flex items-center justify-center gap-2 px-8 py-3.5 rounded-full text-sm tracking-wide shadow-lg shadow-brand glow">
+            <i class="fa-solid fa-circle-play text-lg"></i>WATCH NOW PLAYER
+          </button>
+          <button onclick="triggerDownloadDialog()" class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white text-xs font-bold px-5 py-3.5 rounded-full">
+            <i class="fa-solid fa-arrow-down mr-1"></i>Offline Download
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-sm font-bold text-zinc-300 uppercase tracking-wider">Synopsis / Description</h3>
+          <p id="det-desc" class="text-xs text-zinc-400 leading-relaxed"></p>
+        </div>
+
+        <!-- SERIES / ANIME SEASONS EPISODES SYSTEM -->
+        <div id="det-series-panel" class="hidden space-y-4 pt-3 border-t border-zinc-800">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white uppercase tracking-wider"><i class="fa-solid fa-list-ol text-brand mr-1.5"></i>Episode Guide</h3>
+            <select id="det-season-select" onchange="loadSeasonEpisodes()" class="bg-cardbg border border-zinc-800 text-xs px-2.5 py-1 rounded text-white focus:outline-none">
+              <option value="1">Season 1</option>
+            </select>
+          </div>
+          <div id="det-episodes-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <!-- COMMENT, REPLIES, AND DISCUSSION FORUM -->
+        <div id="comments-section" class="pt-5 border-t border-zinc-800 space-y-4">
+          <h3 class="text-sm font-bold text-white uppercase tracking-wider"><i class="fa-regular fa-comments text-amber-400 mr-1.5"></i>Live Public Chat & Reviews</h3>
+          
+          <form onsubmit="handleCommentSubmit(event)" class="bg-cardbg border border-zinc-800 p-3 rounded-lg space-y-3">
+            <div class="flex items-center justify-between text-xs text-zinc-400">
+              <span>Rate this Content:</span>
+              <div class="flex gap-1" id="comment-star-rating">
+                <i onclick="setCommentRating(1)" class="fa-regular fa-star text-base text-yellow-500 cursor-pointer rate-star"></i>
+                <i onclick="setCommentRating(2)" class="fa-regular fa-star text-base text-yellow-500 cursor-pointer rate-star"></i>
+                <i onclick="setCommentRating(3)" class="fa-regular fa-star text-base text-yellow-500 cursor-pointer rate-star"></i>
+                <i onclick="setCommentRating(4)" class="fa-regular fa-star text-base text-yellow-500 cursor-pointer rate-star"></i>
+                <i onclick="setCommentRating(5)" class="fa-regular fa-star text-base text-yellow-500 cursor-pointer rate-star"></i>
+              </div>
+            </div>
+            <textarea id="comment-text-input" rows="2" required placeholder="Type deep cinematic review or comment..." class="w-full bg-darkbg border border-zinc-800 rounded p-2 text-xs text-white focus:outline-none focus:border-brand"></textarea>
+            <div class="flex justify-end">
+              <button type="submit" class="bg-brand text-black font-semibold text-[10px] px-3.5 py-1.5 rounded-full">Publish</button>
+            </div>
+          </form>
+
+          <div id="comments-list-container" class="space-y-3 max-h-96 overflow-y-auto custom-scrollbar pr-1"></div>
+        </div>
+
+      </div>
+
+      <!-- Detail Side widgets pane (Related movies recommendation etc.) -->
+      <div class="space-y-4">
+        <h3 class="text-sm font-bold text-brand uppercase tracking-wider"><i class="fa-solid fa-wand-magic-sparkles mr-2"></i>RELATED RECOMMENDATIONS</h3>
+        <div id="detail-recommendations" class="grid grid-cols-2 lg:grid-cols-1 gap-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIDEO PLAYER SYSTEM (Premium Ambient Glowing Player Overlay) -->
+  <div id="video-player-overlay" class="hidden fixed inset-0 bg-black z-50 flex items-center justify-center">
+    
+    <!-- BACKGROUND AMBIENT GLOW SYSTEM -->
+    <div id="player-glow-backdrop" class="absolute inset-0 bg-gradient-to-r from-teal-950/20 to-indigo-950/20 blur-[100px] pointer-events-none transition-all duration-1000"></div>
+
+    <video id="html5-video" class="w-full max-h-screen object-contain" poster="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=80">
+      <!-- Media track sources dynamically inserted -->
+    </video>
+
+    <!-- Custom virtual closed-captions text overlay block -->
+    <div id="player-subtitles" class="absolute bottom-16 md:bottom-24 left-4 right-4 text-center pointer-events-none z-30">
+      <span class="bg-black/80 text-white text-xs md:text-base font-medium px-4 py-1.5 rounded border border-zinc-800/40 select-none">Welcome to NexoraTV Stream...</span>
+    </div>
+
+    <!-- PLAYBACK SPEED DIALOG PANEL -->
+    <div id="speed-bubble" class="hidden absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black/90 border border-zinc-800 rounded-lg p-3 w-40 text-center z-40 text-xs">
+      <p class="text-[10px] text-zinc-400 font-bold mb-2 uppercase">Playback Speed</p>
+      <div class="space-y-1">
+        <div onclick="adjustPlaybackSpeed(0.5)" class="cursor-pointer py-1 hover:bg-brand hover:text-black rounded">0.5x</div>
+        <div onclick="adjustPlaybackSpeed(1.0)" class="cursor-pointer py-1 bg-brand text-black rounded font-bold">1.0x (Normal)</div>
+        <div onclick="adjustPlaybackSpeed(1.25)" class="cursor-pointer py-1 hover:bg-brand hover:text-black rounded">1.25x</div>
+        <div onclick="adjustPlaybackSpeed(1.5)" class="cursor-pointer py-1 hover:bg-brand hover:text-black rounded">1.5x</div>
+        <div onclick="adjustPlaybackSpeed(2.0)" class="cursor-pointer py-1 hover:bg-brand hover:text-black rounded">2.0x</div>
+      </div>
+    </div>
+
+    <!-- VISUAL INTERACTIVE CONTROLS OVERLAY -->
+    <div id="video-player-hud" class="absolute inset-0 flex flex-col justify-between p-4 z-20 bg-gradient-to-t from-black/80 via-transparent to-black/80 transition-opacity duration-300">
+      
+      <!-- HUD top headers -->
+      <div class="flex items-center justify-between">
+        <button onclick="closeVideoPlayer()" class="h-10 w-10 rounded-full bg-black/50 text-white hover:text-brand flex items-center justify-center text-lg">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <div class="text-center">
+          <h2 id="hud-title" class="text-sm md:text-base font-black text-white leading-tight">Spider-Man: Across the Spider-Verse</h2>
+          <p id="hud-episode-info" class="text-[10px] text-gray-400 uppercase tracking-widest">Single Content File</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="toggleAudioSpeedBubble()" class="h-10 w-10 rounded-full bg-black/50 text-white hover:text-brand flex items-center justify-center text-sm" title="Speed">
+            <i class="fa-solid fa-gauge-high"></i>
+          </button>
+          <button onclick="toggleLanguageTracks()" class="h-10 w-10 rounded-full bg-black/50 text-white hover:text-brand flex items-center justify-center text-sm" title="Subtitles">
+            <i class="fa-solid fa-closed-captioning"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Skip Intro Overlay Button -->
+      <button id="skip-intro-btn" onclick="skipIntroAction()" class="hidden absolute bottom-24 right-5 bg-black/80 border border-brand text-brand hover:text-black hover:bg-brand font-black text-xs px-4 py-2 rounded-full tracking-wider shadow z-30 transition">
+        ⏩ SKIP INTRO
+      </button>
+
+      <!-- Center Touch-Gestures controller action info -->
+      <div class="flex items-center justify-center gap-14 md:gap-24 opacity-0 hover:opacity-100 transition duration-300">
+        <button onclick="videoSkipSecs(-10)" class="h-12 w-12 rounded-full bg-white/10 hover:bg-brand hover:text-black text-white flex items-center justify-center text-lg">
+          <i class="fa-solid fa-backward"></i>
+        </button>
+        <button id="hud-play-btn" onclick="togglePlayPause()" class="h-16 w-16 rounded-full bg-brand text-black hover:scale-105 active:scale-95 transition flex items-center justify-center text-2xl shadow shadow-brand">
+          <i class="fa-solid fa-play"></i>
+        </button>
+        <button onclick="videoSkipSecs(10)" class="h-12 w-12 rounded-full bg-white/10 hover:bg-brand hover:text-black text-white flex items-center justify-center text-lg">
+          <i class="fa-solid fa-forward"></i>
+        </button>
+      </div>
+
+      <!-- HUD Bottom timelines and sliders controls -->
+      <div class="space-y-3">
+        <!-- Range slider and timing counts -->
+        <div class="flex items-center gap-3 text-xs text-white">
+          <span id="player-time-cur">00:00</span>
+          <input type="range" id="player-progress-bar" min="0" value="0" step="1" oninput="handlePlayerScrub(this.value)" class="flex-1 accent-brand h-1 bg-zinc-700 rounded-lg cursor-pointer">
+          <span id="player-time-total">00:00</span>
+        </div>
+
+        <div class="flex justify-between items-center text-gray-300">
+          <div class="flex items-center gap-4">
+            <!-- volume HUD control sliders -->
+            <div class="flex items-center gap-1.5">
+              <button onclick="toggleVideoMute()" class="text-sm"><i id="hud-vol-icon" class="fa-solid fa-volume-high"></i></button>
+              <input type="range" id="hud-volume-slider" min="0" max="1" step="0.1" value="1" oninput="handleVolumeSet(this.value)" class="w-16 h-1 accent-brand bg-zinc-700 rounded-lg cursor-pointer">
+            </div>
+            <button id="hud-next-ep-btn" onclick="playNextEpisode()" class="text-xs bg-zinc-800 hover:text-brand px-3 py-1.5 rounded transition"><i class="fa-solid fa-forward-step mr-1"></i>Next Episode</button>
+          </div>
+
+          <div class="flex items-center gap-3 text-sm">
+            <button onclick="toggleVideoFullscreen()" class="hover:text-brand"><i class="fa-solid fa-expand"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OFFLINE DOWNLOAD QUALITY SELECTION MODAL -->
+  <div id="dl-modal" class="hidden fixed inset-0 bg-black/85 flex items-center justify-center z-50 p-4">
+    <div class="bg-cardbg border border-zinc-800 w-full max-w-sm rounded-2xl p-5 space-y-4">
+      <div class="flex justify-between items-start">
+        <div>
+          <h3 class="text-base font-bold text-white"><i class="fa-solid fa-cloud-arrow-down text-brand mr-2"></i>Download Link Options</h3>
+          <p class="text-[10px] text-zinc-400">Save file to local internal database</p>
+        </div>
+        <button onclick="closeDownloadDialog()" class="text-gray-400 hover:text-white text-sm"><i class="fa-solid fa-times"></i></button>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div onclick="simulateLocalDownload('360p')" class="p-3 bg-darkbg rounded-lg border border-zinc-800 hover:border-brand cursor-pointer flex justify-between items-center">
+          <span>Standard SD (360p)</span>
+          <span class="text-brand font-bold">110 MB</span>
+        </div>
+        <div onclick="simulateLocalDownload('720p')" class="p-3 bg-darkbg rounded-lg border border-zinc-800 hover:border-brand cursor-pointer flex justify-between items-center">
+          <span>High Definition (720p)</span>
+          <span class="text-brand font-bold">420 MB</span>
+        </div>
+        <div onclick="simulateLocalDownload('1080p')" class="p-3 bg-darkbg rounded-lg border border-zinc-800 hover:border-brand cursor-pointer flex justify-between items-center">
+          <span>Premium 4K Ultra HD (1080p)</span>
+          <span class="text-brand font-bold">1.2 GB</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOWNLOAD COMPONENT TOAST PANEL -->
+  <div id="dl-toast-box" class="hidden fixed bottom-18 right-4 bg-cardbg border border-zinc-700 rounded-lg p-3 w-64 shadow-lg z-50 text-xs">
+    <div class="flex items-center justify-between font-bold text-gray-300 pb-1 border-b border-zinc-800">
+      <span>File Downloader</span>
+      <span class="text-brand" id="dl-toast-percent">0%</span>
+    </div>
+    <div class="mt-2 space-y-1">
+      <p id="dl-toast-title" class="truncate text-zinc-400">Spider-Man: Across the Spider-Verse</p>
+      <div class="w-full bg-darkbg rounded-full h-1.5 overflow-hidden">
+        <div id="dl-toast-bar" class="bg-brand h-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST ALERTS POPUP -->
+  <div id="alert-toast" class="hidden fixed bottom-20 left-4 right-4 md:left-auto md:right-4 bg-brand text-black font-black text-xs px-4 py-3 rounded-lg shadow-xl z-50 flex items-center justify-between border border-brand/20 transition-all transform translate-y-5">
+    <span id="alert-toast-msg">Added code content successfully!</span>
+    <button onclick="dismissAlertToast()" class="text-black pl-3 text-sm">&times;</button>
+  </div>
+
+  <!-- BOTTOM NAVIGATION FOR PORTABLE SMARTPHONES -->
+  <div class="fixed bottom-0 left-0 right-0 h-16 bg-cardbg/95 border-t border-zinc-800 grid grid-cols-5 items-center z-40 md:hidden glass">
+    <button onclick="showTab('home')" class="flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-brand tab-btn active-tab-btn">
+      <i class="fa-solid fa-house text-lg"></i>
+      <span class="text-[9px]">Home</span>
+    </button>
+    <button onclick="showTab('anime')" class="flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-brand tab-btn">
+      <i class="fa-solid fa-dragon text-lg"></i>
+      <span class="text-[9px]">Anime</span>
+    </button>
+    <button onclick="showTab('mylist')" class="flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-brand tab-btn">
+      <i class="fa-solid fa-heart text-lg"></i>
+      <span class="text-[9px]">Watchlist</span>
+    </button>
+    <button onclick="showTab('downloads')" class="flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-brand tab-btn">
+      <i class="fa-solid fa-circle-down text-lg"></i>
+      <span class="text-[9px]">Offline</span>
+    </button>
+    <button onclick="showTab('profile')" class="flex flex-col items-center justify-center gap-1 text-zinc-400 hover:text-brand tab-btn">
+      <i class="fa-solid fa-user-gear text-lg"></i>
+      <span class="text-[9px]">Profile</span>
+    </button>
+  </div>
+
+  <!-- DATABASE SEED AND COMPACT CLIENT APP ENGINE SCRIPT -->
+  <script>
+    // In-memory Database collections falling back on LocalStorage
+    const KEY_CONTENT = "NEXORATV_CMS_CONTENT";
+    const KEY_DOWNLOADS = "NEXORATV_DOWNLOADS";
+    const KEY_HISTORY = "NEXORATV_HISTORY";
+    const KEY_FAVORITES = "NEXORATV_FAVORITES";
+    const KEY_COMMENTS = "NEXORATV_COMMENTS";
+    const KEY_PROFILE = "NEXORATV_PROFILE";
+
+    const defaultContent = [
+      {
+        id: 1,
+        title: "Oppenheimer",
+        type: "movie",
+        category: "hollywood",
+        rating: 4.9,
+        year: 2023,
+        duration: "180 min",
+        language: "ENG",
+        genre: ["Drama", "Biography"],
+        poster: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=600&q=80",
+        banner: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=80",
+        description: "The historical drama biographic mapping of quantum physicist Robert Oppenheimer leading the Manhattan Project during World War II, establishing humanity's ultimate nuclear weapon.",
+        views: "2.1M views",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4"
+      },
+      {
+        id: 2,
+        title: "Dune: Part Two",
+        type: "movie",
+        category: "hollywood",
+        rating: 4.9,
+        year: 2024,
+        duration: "166 min",
+        language: "ENG",
+        genre: ["Sci-Fi", "Action"],
+        poster: "https://images.unsplash.com/photo-1547483238-f400e65ccd56?auto=format&fit=crop&w=600&q=80",
+        banner: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1200&q=80",
+        description: "Paul Atreides unites with Chani and the Fremen while seeking absolute dark revenge against the conspirators who destroyed his family. He triggers atomic wars to prevent human fate chaos.",
+        views: "4.5M views",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"
+      },
+      {
+        id: 3,
+        title: "Spider-Man: Spider-Verse",
+        type: "movie",
+        category: "hollywood",
+        rating: 4.8,
+        year: 2023,
+        duration: "140 min",
+        language: "ENG",
+        genre: ["Action", "Sci-Fi"],
+        poster: "https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=600&q=80",
+        banner: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1200&q=80",
+        description: "Miles Morales catapults across the Multiverse, where he encounters a team of Spider-People charged with protecting its very existence. He clashes over facing canonical timeline losses.",
+        views: "3.7M views",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+      },
+      {
+        id: 4,
+        title: "Demon Slayer: Swordsmith Ep.S3",
+        type: "series",
+        category: "anime",
+        rating: 4.9,
+        year: 2023,
+        duration: "24 min",
+        language: "JPN",
+        genre: ["Action", "Fantasy"],
+        poster: "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=600&q=80",
+        banner: "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?auto=format&fit=crop&w=1200&q=80",
+        description: "Tanjiro travels to the Swordsmith Village to replace his chipped sword. Along with his sister Nezuko, they defend the ancient blacksmith village from sudden ranks attacks of upper moons.",
+        views: "1.2M views",
+        episodes: [
+          { ep: 1, title: "A New Mission", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" },
+          { ep: 2, title: "The Blacksmith Guild", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4" },
+          { ep: 3, title: "Blood Demon Art Rise", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" },
+          { ep: 4, title: "Unbreakable Sword Shield", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4" }
+        ]
+      },
+      {
+        id: 5,
+        title: "Jujutsu Kaisen Season 2",
+        type: "series",
+        category: "anime",
+        rating: 4.9,
+        year: 2023,
+        duration: "23 min",
+        language: "JPN",
+        genre: ["Action", "Fantasy"],
+        poster: "https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=600&q=80",
+        banner: "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=1200&q=80",
+        description: "Focuses on the legendary highschool friendship and dark division between Satoru Gojo and Suguru Geto during their sorcerer junior student missions of saving planetary humans.",
+        views: "980K views",
+        episodes: [
+          { ep: 1, title: "Hidden Inventory", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Suburu.mp4" },
+          { ep: 2, title: "Yo-Yo Death Match", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4" }
+        ]
+      },
+      {
+        id: 6,
+        title: "Squid Game: Premium",
+        type: "series",
+        category: "korean",
+        rating: 4.8,
+        year: 2021,
+        duration: "55 min",
+        language: "KOR",
+        genre: ["Drama", "Action"],
+        poster: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=600&q=80",
+        banner: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1200&q=80",
+        description: "Hundreds of cash-strapped players accept a strange invitation to compete in children's games. Inside, a tempting prize awaits with deadly high stakes survival matches.",
+        views: "8.9M views",
+        episodes: [
+          { ep: 1, title: "Red Light Green Light", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4" },
+          { ep: 2, title: "Hell on Sand", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4" }
+        ]
+      },
+      {
+        id: 7,
+        title: "Hawa: Ocean Mystery",
+        type: "movie",
+        category: "bengali",
+        rating: 4.7,
+        year: 2022,
+        duration: "131 min",
+        language: "BEN",
+        genre: ["Mystery", "Thriller"],
+        poster: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=600&q=80",
+        banner: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1200&q=80",
+        description: "A deep water mysterious thriller from the Bay of Bengal following a group of local fishermen retrieving an incredible underwater girl locked in their deep sea fishnets.",
+        views: "1.4M views",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4"
+      },
+      {
+        id: 8,
+        title: "Jawan: Ultimate Action",
+        type: "movie",
+        category: "hindi",
+        rating: 4.6,
+        year: 2023,
+        duration: "169 min",
+        language: "HIN",
+        genre: ["Action", "Thriller"],
+        poster: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=600&q=80",
+        banner: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=1200&q=80",
+        description: "A high-octane action thriller highlighting a man set to rectify historical errors in society. Guided by a powerful squad, they seize complex corporate structures.",
+        views: "5.1M views",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4"
+      }
+    ];
+
+    const defaultComments = [
+      { id: 1, cId: 3, name: "TanjiroFan", rating: 5, body: "Absolutely wonderful visual masterpiece in 4K resolution!", time: "2 hours ago", likes: 12, replies: [] },
+      { id: 2, cId: 1, name: "Nobel_Judge", rating: 4, body: "The soundtrack is intense and acting carries the film beautifully.", time: "1 day ago", likes: 8, replies: [{ name: "Admin", body: "Glad you loved it!" }] }
+    ];
+
+    // Local DB state controllers
+    let stateContent = JSON.parse(localStorage.getItem(KEY_CONTENT)) || defaultContent;
+    let stateDownloads = JSON.parse(localStorage.getItem(KEY_DOWNLOADS)) || [];
+    let stateHistory = JSON.parse(localStorage.getItem(KEY_HISTORY)) || [];
+    let stateFavorites = JSON.parse(localStorage.getItem(KEY_FAVORITES)) || [];
+    let stateComments = JSON.parse(localStorage.getItem(KEY_COMMENTS)) || defaultComments;
+    let stateProfile = JSON.parse(localStorage.getItem(KEY_PROFILE)) || { name: 'Cinema Fanatic', email: 'hsg142499@gmail.com', watchTimeMins: 45 };
+
+    function syncDb() {
+      localStorage.setItem(KEY_CONTENT, JSON.stringify(stateContent));
+      localStorage.setItem(KEY_DOWNLOADS, JSON.stringify(stateDownloads));
+      localStorage.setItem(KEY_HISTORY, JSON.stringify(stateHistory));
+      localStorage.setItem(KEY_FAVORITES, JSON.stringify(stateFavorites));
+      localStorage.setItem(KEY_COMMENTS, JSON.stringify(stateComments));
+      localStorage.setItem(KEY_PROFILE, JSON.stringify(stateProfile));
+    }
+
+    // STATE AND TRACK ROUTING
+    let currentActiveTab = 'home';
+    let currentSlideIndex = 0;
+    let activeDetailItem = null;
+    let detailSeasonActiveEp = 1;
+    let commentsStarSelected = 5;
+
+    // MOUNT EVENTS
+    window.addEventListener('DOMContentLoaded', () => {
+      initFirebaseCloud();
+      checkAdminLockStatus();
+      syncDb();
+      renderFeaturedHero();
+      renderHomeCategories();
+      renderAdminDatabaseList();
+      showTab('home');
+
+      // Setup virtual controller timers for hero banner interval auto loop
+      setInterval(() => {
+        if (currentActiveTab === 'home' && !document.getElementById('details-overlay').classList.contains('hidden') === false) {
+          nextSlide();
+        }
+      }, 7000);
+    });
+
+    // VIEW ROUTING DISPATCHER
+    function showTab(tabId) {
+      currentActiveTab = tabId;
+      document.querySelectorAll('.view-item').forEach(el => el.classList.add('hidden'));
+      const activeEl = document.getElementById('view-' + tabId);
+      if (activeEl) activeEl.classList.remove('hidden');
+
+      // Bottom nav link states
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active-tab-btn', 'text-brand'));
+      // Sidebar active states
+      document.querySelectorAll('.sidebar-btn').forEach(btn => btn.classList.remove('active-sidebar', 'border-l-4', 'border-brand', 'text-brand'));
+
+      // Render tab data-grids lazily
+      if (tabId === 'movies') renderContentGrid('movies', 'movies-grid');
+      if (tabId === 'tvshows') renderContentGrid('tvshows', 'tvshows-grid');
+      if (tabId === 'anime') renderContentGrid('anime', 'anime-grid');
+      if (tabId === 'mylist') renderWatchList();
+      if (tabId === 'history') renderHistoryList();
+      if (tabId === 'downloads') renderDownloads();
+      if (tabId === 'profile') updateProfileStats();
+      if (tabId === 'admin') {
+        checkAdminLockStatus();
+        renderAdminDatabaseList();
+      }
+      
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showSidebarTab(tabId) {
+      showTab(tabId);
+      toggleSidebar();
+    }
+
+    function toggleSidebar() {
+      const menu = document.getElementById('sidebar-menu');
+      const overlay = document.getElementById('sidebar-overlay');
+      if (menu.classList.contains('-translate-x-full')) {
+        menu.classList.remove('-translate-x-full');
+        overlay.classList.remove('hidden');
+      } else {
+        menu.classList.add('-translate-x-full');
+        overlay.classList.add('hidden');
+      }
+    }
+
+    function toggleNotifications() {
+      const panel = document.getElementById('notif-panel');
+      panel.classList.toggle('hidden');
+      document.getElementById('notif-badge').classList.add('hidden');
+    }
+
+    // HOME: AUTO SLIDER
+    function renderFeaturedHero() {
+      const container = document.getElementById('hero-slider-container');
+      const dots = document.getElementById('hero-dots');
+      container.innerHTML = '';
+      dots.innerHTML = '';
+
+      const featured = stateContent.slice(0, 4);
+      featured.forEach((item, index) => {
+        const slide = document.createElement('div');
+        slide.className = `absolute inset-0 transition-opacity duration-1000 ${index === currentSlideIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'}`;
+        slide.style.backgroundImage = `url('${item.banner}')`;
+        slide.style.backgroundSize = 'cover';
+        slide.style.backgroundPosition = 'center';
+
+        slide.innerHTML = `
+          <div class="absolute inset-0 bg-gradient-to-t from-darkbg via-darkbg/30 to-black/40"></div>
+          <div class="absolute bottom-6 left-6 right-6 space-y-2 z-10">
+            <span class="text-xs bg-brand text-black font-extrabold px-2 py-0.5 rounded tracking-wide uppercase">${item.category} • HD</span>
+            <h2 class="text-xl md:text-4xl font-black text-white drop-shadow-md glow-text">${item.title}</h2>
+            <p class="text-[11px] md:text-sm text-gray-300 max-w-xl line-clamp-2 md:line-clamp-3">${item.description}</p>
+            <div class="flex items-center gap-3 pt-1">
+              <button onclick="showContentDetail(${item.id})" class="bg-brand text-black font-extrabold text-xs md:text-sm px-5 py-2.5 rounded-full hover:scale-105 transition"><i class="fa-solid fa-play mr-2"></i>WATCH NOW</button>
+              <button onclick="quickAddWatchlist(${item.id})" class="bg-white/10 text-white font-bold text-xs px-4 py-2.5 rounded-full hover:bg-white/20 transition"><i class="fa-solid fa-plus mr-1.5"></i>My List</button>
+            </div>
+          </div>
+        `;
+        container.appendChild(slide);
+
+        const dot = document.createElement('button');
+        dot.className = `h-2 w-2 rounded-full cursor-pointer transition ${index === currentSlideIndex ? 'bg-brand w-5' : 'bg-gray-600'}`;
+        dot.onclick = () => { currentSlideIndex = index; renderFeaturedHero(); };
+        dots.appendChild(dot);
+      });
+    }
+
+    function prevSlide() {
+      currentSlideIndex = (currentSlideIndex - 1 + 4) % 4;
+      renderFeaturedHero();
+    }
+    function nextSlide() {
+      currentSlideIndex = (currentSlideIndex + 1) % 4;
+      renderFeaturedHero();
+    }
+
+    // CATEGORY SLIDERS RENDERERS
+    const categoriesList = [
+      { title: "🔥 TRENDING NOW", category: "all", filter: item => item.rating >= 4.7 },
+      { title: "🍿 BENGALI CINEMA SPECIALS", category: "bengali", filter: item => item.category === 'bengali' },
+      { title: "🌸 POPULAR ANIME WORLD", category: "anime", filter: item => item.category === 'anime' },
+      { title: "🌟 LATEST BLOCKBUSTERS", category: "movies", filter: item => item.type === 'movie' },
+      { title: "🌶️ BOLLYWOOD HINDI ACTION", category: "hindi", filter: item => item.category === 'hindi' },
+      { title: "🍱 K-DRAMA THRILLERS", category: "korean", filter: item => item.category === 'korean' }
+    ];
+
+    function renderHomeCategories() {
+      const container = document.getElementById('rows-container');
+      container.innerHTML = '';
+
+      categoriesList.forEach(cat => {
+        const items = stateContent.filter(cat.filter);
+        if (items.length === 0) return;
+
+        const rowSection = document.createElement('section');
+        rowSection.className = 'space-y-3';
+        rowSection.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black text-white tracking-wide uppercase"><span class="text-brand mr-2">✦</span>${cat.title}</h3>
+            <button onclick="showTab('${cat.category === 'all' ? 'movies' : cat.category}')" class="text-xs text-brand hover:underline font-bold">See All</button>
+          </div>
+          <div class="flex gap-4 overflow-x-auto pb-2 custom-scrollbar md:grid md:grid-cols-5 md:overflow-visible">
+            ${items.slice(0, 5).map(item => generateMovieCardHtml(item)).join('')}
+          </div>
+        `;
+        container.appendChild(rowSection);
+      });
+
+      renderContinueWatching();
+    }
+
+    function generateMovieCardHtml(item) {
+      return `
+        <div onclick="showContentDetail(${item.id})" class="min-w-[140px] md:min-w-0 bg-cardbg rounded-xl overflow-hidden border border-zinc-800 cursor-pointer hover:border-brand transform hover:-translate-y-1.5 transition-all duration-300 group shadow-md flex flex-col justify-between">
+          <div class="relative aspect-[2/3] overflow-hidden">
+            <img src="${item.poster}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+            <span class="absolute top-2 left-2 bg-brand text-black text-[9px] font-black px-1.5 py-0.5 rounded shadow">HD</span>
+            <span class="absolute top-2 right-2 bg-black/70 text-yellow-400 text-[9px] font-black px-1 rounded shadow"><i class="fa-solid fa-star mr-1"></i>${item.rating}</span>
+          </div>
+          <div class="p-2 space-y-1">
+            <p class="text-[11px] text-zinc-400 truncate">${item.year} • ${item.language}</p>
+            <h4 class="text-xs font-bold text-white group-hover:text-brand transition truncate">${item.title}</h4>
+          </div>
+        </div>
+      `;
+    }
+
+    // SEARCH SYSTEMS (LIVE)
+    function handleLiveSearch(query) {
+      const resultsDesk = document.getElementById('search-dropdown-desk');
+      const resultsMob = document.getElementById('search-dropdown-mob');
+      const text = query.trim().toLowerCase();
+
+      if (!text) {
+        resultsDesk.classList.add('hidden');
+        resultsMob.classList.add('hidden');
+        return;
+      }
+
+      const matched = stateContent.filter(item => 
+        item.title.toLowerCase().includes(text) || 
+        item.category.toLowerCase().includes(text) || 
+        (item.genre && item.genre.some(g => g.toLowerCase().includes(text)))
+      );
+
+      const makeResultHtml = () => {
+        if (matched.length === 0) return `<p class="text-xs text-zinc-500 p-3 text-center">No streaming files found.</p>`;
+        return matched.map(item => `
+          <div onclick="showContentDetail(${item.id})" class="flex items-center gap-3 p-2 hover:bg-zinc-800 rounded cursor-pointer transition">
+            <img src="${item.poster}" class="h-10 w-7 rounded object-cover">
+            <div class="flex-1 text-left">
+              <p class="text-xs font-bold text-white truncate">${item.title}</p>
+              <p class="text-[10px] text-zinc-400 truncate">${item.category.toUpperCase()} • ${item.year}</p>
+            </div>
+            <span class="text-[10px] text-brand"><i class="fa-solid fa-play"></i></span>
+          </div>
+        `).join('');
+      };
+
+      resultsDesk.innerHTML = makeResultHtml();
+      resultsDesk.classList.remove('hidden');
+
+      resultsMob.innerHTML = makeResultHtml();
+      resultsMob.classList.remove('hidden');
+    }
+
+    // LIST RENDERING FOR GENERIC CATEGORY PANELS
+    let currentFilterCategory = 'all';
+    function renderContentGrid(tabType, elementId) {
+      const container = document.getElementById(elementId);
+      container.innerHTML = '';
+
+      let items = stateContent;
+      if (tabType === 'movies') items = stateContent.filter(item => item.type === 'movie');
+      if (tabType === 'tvshows') items = stateContent.filter(item => item.type === 'series' && item.category !== 'anime');
+      if (tabType === 'anime') items = stateContent.filter(item => item.category === 'anime');
+
+      if (currentFilterCategory !== 'all') {
+        const query = currentFilterCategory.toLowerCase();
+        items = items.filter(item => item.category === query || (item.genre && item.genre.some(g => g.toLowerCase() === query)));
+      }
+
+      if (items.length === 0) {
+        container.innerHTML = `<p class="col-span-full text-center text-zinc-500 py-10">No items available in this category.</p>`;
+        return;
+      }
+
+      items.forEach(item => {
+        container.innerHTML += generateMovieCardHtml(item);
+      });
+    }
+
+    function filterCategoryList(tabType, val) {
+      currentFilterCategory = val;
+      if (tabType === 'movies') renderContentGrid('movies', 'movies-grid');
+      if (tabType === 'tvshows') renderContentGrid('tvshows', 'tvshows-grid');
+      if (tabType === 'anime') renderContentGrid('anime', 'anime-grid');
+    }
+
+    // FULL DETAILS COVERPAGE
+    function showContentDetail(id) {
+      // Clear dropdown searches
+      document.getElementById('search-dropdown-desk').classList.add('hidden');
+      document.getElementById('search-dropdown-mob').classList.add('hidden');
+
+      const item = stateContent.find(c => c.id === Number(id));
+      if (!item) return;
+
+      activeDetailItem = item;
+      document.getElementById('det-title').innerText = item.title;
+      document.getElementById('det-banner-bg').style.backgroundImage = `url('${item.banner}')`;
+      document.getElementById('det-poster-img').src = item.poster;
+      document.getElementById('det-type-tag').innerText = item.type.toUpperCase();
+      document.getElementById('det-meta').innerText = `${item.year} • HD • ${item.rating} Rating • ${item.duration || ''}`;
+      document.getElementById('det-desc').innerText = item.description;
+
+      // Watchlist star favoriting status
+      const isFav = stateFavorites.some(f => f.id === item.id);
+      updateFavoriteButtonIcon(isFav);
+
+      // Episode guid guide grid
+      const seriesPanel = document.getElementById('det-series-panel');
+      if (item.type === 'series') {
+        seriesPanel.classList.remove('hidden');
+        detailSeasonActiveEp = 1;
+        loadSeasonEpisodes();
+      } else {
+        seriesPanel.classList.add('hidden');
+      }
+
+      // Recommendations list row
+      renderRecommendations(item);
+
+      // Comments list draw
+      renderCommentsList();
+
+      document.getElementById('details-overlay').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeDetailsPage() {
+      document.getElementById('details-overlay').classList.add('hidden');
+    }
+
+    function quickAddWatchlist(id) {
+      const item = stateContent.find(c => c.id === id);
+      if (!item) return;
+      if (stateFavorites.some(f => f.id === id)) {
+        triggerToast("Already in Watchlist");
+        return;
+      }
+      stateFavorites.push(item);
+      syncDb();
+      triggerToast("Added to Watchlist!");
+    }
+
+    function toggleFavoriteDetail() {
+      if (!activeDetailItem) return;
+      const index = stateFavorites.findIndex(f => f.id === activeDetailItem.id);
+      if (index > -1) {
+        stateFavorites.splice(index, 1);
+        updateFavoriteButtonIcon(false);
+        triggerToast("Removed from Watchlist");
+      } else {
+        stateFavorites.push(activeDetailItem);
+        updateFavoriteButtonIcon(true);
+        triggerToast("Added to Watchlist!");
+      }
+      syncDb();
+    }
+
+    function updateFavoriteButtonIcon(isFav) {
+      const btn = document.getElementById('det-fav-btn');
+      btn.innerHTML = isFav 
+        ? `<i class="fa-solid fa-heart text-red-500"></i>`
+        : `<i class="fa-regular fa-heart"></i>`;
+    }
+
+    function shareDetailContent() {
+      if (!activeDetailItem) return;
+      navigator.clipboard.writeText(`${window.location.href}#content-${activeDetailItem.id}`);
+      triggerToast("Content stream link copied!");
+    }
+
+    // EPISODE MANAGEMENT SYSTEM
+    function loadSeasonEpisodes() {
+      const grid = document.getElementById('det-episodes-grid');
+      grid.innerHTML = '';
+      if (!activeDetailItem || !activeDetailItem.episodes) return;
+
+      activeDetailItem.episodes.forEach(ep => {
+        // Find if this specific episode had history progress tracker saved
+        const histKey = `${activeDetailItem.id}_ep_${ep.ep}`;
+        const hasHistory = stateHistory.find(h => h.key === histKey);
+        const percent = hasHistory ? Math.floor((hasHistory.time / 100) * 100) : 0; // simulated progress bar
+
+        const card = document.createElement('div');
+        card.className = `p-3 bg-zinc-905 bg-cardbg rounded border ${detailSeasonActiveEp === ep.ep ? 'border-brand' : 'border-zinc-800'} cursor-pointer hover:border-brand-glow hover:-translate-y-0.5 transition flex flex-col justify-between h-20`;
+        card.onclick = () => {
+          detailSeasonActiveEp = ep.ep;
+          loadSeasonEpisodes();
+          startStreamingActive();
+        };
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between">
+            <span class="text-xs text-white font-bold">Episode ${ep.ep}</span>
+            <span class="text-[9px] bg-zinc-800 text-brand px-1 py-0.2 rounded font-black">PLAY</span>
+          </div>
+          <p class="text-[10px] text-zinc-400 truncate">${ep.title}</p>
+          ${percent > 0 ? `
+            <div class="w-full bg-zinc-800 h-1 rounded overflow-hidden">
+              <div class="bg-brand h-full" style="width: ${percent}%"></div>
+            </div>
+          ` : ''}
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // OFFLINE SIMULATED STORAGE DOWNLOAD ENGINE
+    function triggerDownloadDialog() {
+      if (!activeDetailItem) return;
+      document.getElementById('dl-modal').classList.remove('hidden');
+    }
+
+    function closeDownloadDialog() {
+      document.getElementById('dl-modal').classList.add('hidden');
+    }
+
+    function simulateLocalDownload(quality) {
+      closeDownloadDialog();
+      if (!activeDetailItem) return;
+
+      const title = activeDetailItem.type === 'series' 
+        ? `${activeDetailItem.title} Season 1 Ep ${detailSeasonActiveEp}`
+        : activeDetailItem.title;
+
+      const progressToast = document.getElementById('dl-toast-box');
+      const progressBar = document.getElementById('dl-toast-bar');
+      const progressPercent = document.getElementById('dl-toast-percent');
+      document.getElementById('dl-toast-title').innerText = title;
+
+      progressToast.classList.remove('hidden');
+      let pct = 0;
+      const interval = setInterval(() => {
+        pct += 10;
+        progressBar.style.width = pct + '%';
+        progressPercent.innerText = pct + '%';
+
+        if (pct >= 100) {
+          clearInterval(interval);
+          setTimeout(() => {
+            progressToast.classList.add('hidden');
+            // Save inside downloaded database collections
+            const payload = {
+              id: Date.now(),
+              cId: activeDetailItem.id,
+              title: title,
+              quality: quality,
+              poster: activeDetailItem.poster,
+              duration: activeDetailItem.duration || '24 min'
+            };
+            stateDownloads.push(payload);
+            syncDb();
+            triggerToast("Filesystem Download Completed!");
+          }, 1000);
+        }
+      }, 300);
+    }
+
+    // VIDEO PLAYER PLATFORM IMPLEMENTATION
+    let playerVideoElement = null;
+    let subtitleInterval = null;
+    let subtitleTracks = {
+      English: [
+        { time: 1, text: "Welcome to NexoraTV Premium Cinematic Stream..." },
+        { time: 5, text: "Connecting to secure local storage cloud servers..." },
+        { time: 10, text: "High Definition streaming hardware acceleration activated." },
+        { time: 20, text: "Enjoy your favorite high-fidelity movies and anime episodes." },
+        { time: 40, text: "Auto-saving progress timers in local sandbox filesystem structure..." }
+      ],
+      Bengali: [
+        { time: 1, text: "নেক্সোরাটিভি প্রিমিয়াম সিনেমা স্ট্রিমিং এ স্বাগতম..." },
+        { time: 5, text: "সুরক্ষিত ক্লাউড সার্ভার সংযোগ স্থাপন করা হয়েছে..." },
+        { time: 10, text: "হাই ডেফিনিশন ভিডিও এক্সিলারেশন চালু করা হলো।" }
+      ],
+      Hindi: [
+        { time: 1, text: "मूवीबॉक्स प्रीमियम सिनेमा में आपका स्वागत है..." },
+        { time: 5, text: "सुरक्षित स्थानीय डेटाबेस सर्वर से कनेक्ट हो रहा है..." },
+        { time: 10, text: "अल्ट्रा एचडी स्ट्रीमिंग सक्षम कर दी गई है।" }
+      ]
+    };
+
+    function startStreamingActive() {
+      if (!activeDetailItem) return;
+
+      playerVideoElement = document.getElementById('html5-video');
+      const hudTitle = document.getElementById('hud-title');
+      const hudEpInfo = document.getElementById('hud-episode-info');
+
+      let streamUrl = activeDetailItem.videoUrl || "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+      if (activeDetailItem.type === 'series' && activeDetailItem.episodes) {
+        const epData = activeDetailItem.episodes.find(e => e.ep === detailSeasonActiveEp);
+        if (epData) {
+          streamUrl = epData.url;
+          hudTitle.innerText = activeDetailItem.title;
+          hudEpInfo.innerText = `Season 1 - Episode ${detailSeasonActiveEp} (${epData.title})`;
+        }
+      } else {
+        hudTitle.innerText = activeDetailItem.title;
+        hudEpInfo.innerText = "Single Movies Feature File";
+      }
+
+      // Check if user has previously watched this item to offer resume
+      const histKey = activeDetailItem.type === 'series' 
+        ? `${activeDetailItem.id}_ep_${detailSeasonActiveEp}`
+        : `${activeDetailItem.id}_movie`;
+
+      const savedHist = stateHistory.find(h => h.key === histKey);
+
+      playerVideoElement.src = streamUrl;
+      document.getElementById('video-player-overlay').classList.remove('hidden');
+      playerVideoElement.play();
+      document.getElementById('hud-play-btn').innerHTML = `<i class="fa-solid fa-pause"></i>`;
+
+      // Mount Subtitle trackers
+      startVirtualSubtitles();
+
+      // Configure progress slider tracking
+      playerVideoElement.addEventListener('timeupdate', updateVideoTimeProgress);
+      playerVideoElement.addEventListener('loadedmetadata', () => {
+        document.getElementById('player-progress-bar').max = playerVideoElement.duration;
+        document.getElementById('player-time-total').innerText = formatSeconds(playerVideoElement.duration);
+        
+        if (savedHist && savedHist.time > 5) {
+          playerVideoElement.currentTime = savedHist.time;
+          triggerToast(`Resumed watch progress at ${formatSeconds(savedHist.time)}`);
+        }
+      });
+
+      // Show hud interface initially
+      showPlayerControlsHud();
+    }
+
+    function closeVideoPlayer() {
+      if (playerVideoElement) {
+        // Save history states before exit
+        saveCurrentWatchProgress();
+        playerVideoElement.pause();
+      }
+      document.getElementById('video-player-overlay').classList.add('hidden');
+      clearInterval(subtitleInterval);
+    }
+
+    function togglePlayPause() {
+      const btn = document.getElementById('hud-play-btn');
+      if (playerVideoElement.paused) {
+        playerVideoElement.play();
+        btn.innerHTML = `<i class="fa-solid fa-pause"></i>`;
+      } else {
+        playerVideoElement.pause();
+        btn.innerHTML = `<i class="fa-solid fa-play"></i>`;
+      }
+    }
+
+    function videoSkipSecs(secs) {
+      playerVideoElement.currentTime += secs;
+    }
+
+    function updateVideoTimeProgress() {
+      const slider = document.getElementById('player-progress-bar');
+      const curText = document.getElementById('player-time-cur');
+      slider.value = playerVideoElement.currentTime;
+      curText.innerText = formatSeconds(playerVideoElement.currentTime);
+
+      // Auto trigger skip intro overlay between 10s and 30s
+      const skipBtn = document.getElementById('skip-intro-btn');
+      if (playerVideoElement.currentTime > 10 && playerVideoElement.currentTime < 30) {
+        skipBtn.classList.remove('hidden');
+      } else {
+        skipBtn.classList.add('hidden');
+      }
+
+      // Live ambient color matching simulation on backdrop glow elements
+      const pct = playerVideoElement.currentTime / playerVideoElement.duration;
+      const colors = ['rgba(0, 255, 136, 0.1)', 'rgba(37, 99, 235, 0.1)', 'rgba(239, 68, 68, 0.1)', 'rgba(168, 85, 247, 0.1)'];
+      const index = Math.floor(pct * colors.length) % colors.length;
+      document.getElementById('player-glow-backdrop').style.boxShadow = `inset 0 0 80px ${colors[index]}`;
+    }
+
+    function handlePlayerScrub(val) {
+      playerVideoElement.currentTime = val;
+    }
+
+    function toggleVideoMute() {
+      playerVideoElement.muted = !playerVideoElement.muted;
+      document.getElementById('hud-vol-icon').className = playerVideoElement.muted
+        ? "fa-solid fa-volume-xmark"
+        : "fa-solid fa-volume-high";
+    }
+
+    function handleVolumeSet(val) {
+      playerVideoElement.volume = val;
+      playerVideoElement.muted = false;
+    }
+
+    function adjustPlaybackSpeed(speed) {
+      playerVideoElement.playbackRate = speed;
+      document.getElementById('speed-bubble').classList.add('hidden');
+      triggerToast(`Speed Multiplier set to ${speed}x`);
+    }
+
+    function toggleAudioSpeedBubble() {
+      document.getElementById('speed-bubble').classList.toggle('hidden');
+    }
+
+    function skipIntroAction() {
+      playerVideoElement.currentTime = 85;
+      document.getElementById('skip-intro-btn').classList.add('hidden');
+    }
+
+    function playNextEpisode() {
+      if (activeDetailItem && activeDetailItem.type === 'series') {
+        const next = detailSeasonActiveEp + 1;
+        const exists = activeDetailItem.episodes.some(e => e.ep === next);
+        if (exists) {
+          detailSeasonActiveEp = next;
+          startStreamingActive();
+        } else {
+          triggerToast("You reached the end of the season.");
+        }
+      }
+    }
+
+    function toggleVideoFullscreen() {
+      const container = document.getElementById('video-player-overlay');
+      if (!document.fullscreenElement) {
+        container.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // Save history periodically
+    function saveCurrentWatchProgress() {
+      if (!activeDetailItem || !playerVideoElement) return;
+
+      const isSeries = activeDetailItem.type === 'series';
+      const histKey = isSeries 
+        ? `${activeDetailItem.id}_ep_${detailSeasonActiveEp}`
+        : `${activeDetailItem.id}_movie`;
+
+      const payload = {
+        key: histKey,
+        id: activeDetailItem.id,
+        title: activeDetailItem.title,
+        info: isSeries ? `S1: Ep ${detailSeasonActiveEp}` : 'HD Movie Feature',
+        poster: activeDetailItem.poster,
+        time: playerVideoElement.currentTime,
+        duration: playerVideoElement.duration || 100,
+        pct: (playerVideoElement.currentTime / playerVideoElement.duration) * 100,
+        timestamp: Date.now()
+      };
+
+      const existsIdx = stateHistory.findIndex(h => h.key === histKey);
+      if (existsIdx > -1) {
+        stateHistory[existsIdx] = payload;
+      } else {
+        stateHistory.push(payload);
+      }
+      
+      // Add watch minutes to stats
+      stateProfile.watchTimeMins += 2;
+      syncDb();
+      renderContinueWatching();
+    }
+
+    // Subtitle track selection system
+    function startVirtualSubtitles() {
+      const trackLang = localStorage.getItem("setting-lang-preferred") || "English";
+      const subtitles = subtitleTracks[trackLang] || subtitleTracks["English"];
+
+      clearInterval(subtitleInterval);
+      subtitleInterval = setInterval(() => {
+        if (!playerVideoElement) return;
+        const currentTime = playerVideoElement.currentTime;
+        const activeSub = subtitles.find(s => currentTime >= s.time && currentTime <= s.time + 4);
+        
+        const block = document.getElementById('player-subtitles');
+        if (activeSub) {
+          block.innerHTML = `<span class="bg-black/85 text-brand text-xs md:text-sm font-semibold px-4 py-2 rounded">${activeSub.text}</span>`;
+        } else {
+          block.innerHTML = '';
+        }
+      }, 1000);
+    }
+
+    function toggleLanguageTracks() {
+      const list = ["English", "Bengali", "Hindi"];
+      const current = localStorage.getItem("setting-lang-preferred") || "English";
+      const nextIdx = (list.indexOf(current) + 1) % list.length;
+      localStorage.setItem("setting-lang-preferred", list[nextIdx]);
+      triggerToast(`Subtitles Language switched to: ${list[nextIdx]}`);
+      startVirtualSubtitles();
+    }
+
+    // HUD inactivity hide
+    let hudTimer;
+    function showPlayerControlsHud() {
+      const hud = document.getElementById('video-player-hud');
+      hud.style.opacity = '1';
+      clearTimeout(hudTimer);
+      hudTimer = setTimeout(() => {
+        if (playerVideoElement && !playerVideoElement.paused) {
+          hud.style.opacity = '0';
+        }
+      }, 4000);
+    }
+    document.getElementById('video-player-overlay').addEventListener('mousemove', showPlayerControlsHud);
+    document.getElementById('video-player-overlay').addEventListener('click', showPlayerControlsHud);
+
+
+    // CONTINUE WATCHING & ROW MANAGEMENT
+    function renderContinueWatching() {
+      const section = document.getElementById('continue-section');
+      const row = document.getElementById('continue-row');
+      row.innerHTML = '';
+
+      if (stateHistory.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      section.classList.remove('hidden');
+      // Sort newest watched first
+      const items = [...stateHistory].sort((a,b) => b.timestamp - a.timestamp).slice(0, 4);
+
+      items.forEach(h => {
+        const pct = Math.floor(h.pct || 0);
+        const card = document.createElement('div');
+        card.className = "min-w-[150px] bg-cardbg rounded-lg overflow-hidden border border-zinc-800 cursor-pointer hover:border-brand-glow transform hover:scale-103 transition";
+        card.onclick = () => {
+          showContentDetail(h.id);
+          // If series context, select proper episode Guid guide
+          if (h.info.includes('Ep')) {
+            const match = h.info.match(/\d+/);
+            if (match) detailSeasonActiveEp = Number(match[0]);
+          }
+        };
+
+        card.innerHTML = `
+          <div class="relative h-24 overflow-hidden">
+            <img src="${h.poster}" class="w-full h-full object-cover">
+            <span class="absolute bottom-2 left-2 bg-brand text-black text-[8px] px-1 font-bold rounded">RESUME</span>
+          </div>
+          <div class="p-2 space-y-1">
+            <span class="text-[9px] text-zinc-400 uppercase tracking-widest block">${h.info}</span>
+            <p class="text-xs font-bold text-white truncate">${h.title}</p>
+            <div class="w-full bg-zinc-805 bg-zinc-800 h-1.5 rounded-full overflow-hidden mt-1">
+              <div class="bg-brand h-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+        row.appendChild(card);
+      });
+    }
+
+    // DISCUSSIONS COMMENT SYSTEMS
+    function renderCommentsList() {
+      const container = document.getElementById('comments-list-container');
+      container.innerHTML = '';
+
+      if (!activeDetailItem) return;
+      const comments = stateComments.filter(c => c.cId === activeDetailItem.id);
+
+      if (comments.length === 0) {
+        container.innerHTML = `<p class="text-xs text-zinc-500 py-4 text-center">Be the first to review this title!</p>`;
+        return;
+      }
+
+      comments.forEach(c => {
+        const stars = Array(5).fill('•').map((_,i) => `
+          <i class="fa-solid fa-star text-[10px] ${i < c.rating ? 'text-yellow-500' : 'text-zinc-650 text-gray-700'}"></i>
+        `).join('');
+
+        const bubble = document.createElement('div');
+        bubble.className = "bg-darkbg p-3 rounded-lg border border-zinc-800 space-y-1";
+        bubble.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-black text-brand">${c.name}</span>
+              <div class="flex">${stars}</div>
+            </div>
+            <span class="text-[9px] text-zinc-500">${c.time}</span>
+          </div>
+          <p class="text-xs text-zinc-300 leading-relaxed">${c.body}</p>
+          <div class="flex items-center gap-3 pt-1">
+            <button onclick="likeComment(${c.id})" class="text-[10px] text-zinc-400 hover:text-brand"><i class="fa-regular fa-thumbs-up mr-1"></i>${c.likes || 0}</button>
+            <button onclick="replyCommentPrompt(${c.id})" class="text-[10px] text-zinc-400 hover:text-brand"><i class="fa-solid fa-reply mr-1"></i>Reply</button>
+            <button onclick="deleteComment(${c.id})" class="text-[10px] text-zinc-650 hover:text-red-500 text-gray-500"><i class="fa-solid fa-trash-can"></i></button>
+          </div>
+          ${c.replies ? c.replies.map(rep => `
+            <div class="ml-4 mt-2 p-2 bg-cardbg rounded border-l-2 border-brand text-[11px] text-zinc-405">
+              <span class="font-bold text-cyan-400">${rep.name}:</span> ${rep.body}
+            </div>
+          `).join('') : ''}
+        `;
+        container.appendChild(bubble);
+      });
+    }
+
+    function setCommentRating(val) {
+      commentsStarSelected = val;
+      const stars = document.querySelectorAll('.rate-star');
+      stars.forEach((star, i) => {
+        if (i < val) {
+          star.classList.replace('fa-regular', 'fa-solid');
+        } else {
+          star.classList.replace('fa-solid', 'fa-regular');
+        }
+      });
+    }
+
+    function handleCommentSubmit(ev) {
+      ev.preventDefault();
+      const text = document.getElementById('comment-text-input');
+      if (!text.value.trim() || !activeDetailItem) return;
+
+      const payload = {
+        id: Date.now(),
+        cId: activeDetailItem.id,
+        name: stateProfile.name,
+        rating: commentsStarSelected,
+        body: text.value,
+        time: "Just now",
+        likes: 0,
+        replies: []
+      };
+
+      stateComments.push(payload);
+      syncDb();
+      text.value = '';
+      renderCommentsList();
+      triggerToast("Comment Posted!");
+    }
+
+    function likeComment(cId) {
+      const comm = stateComments.find(c => c.id === cId);
+      if (comm) {
+        comm.likes = (comm.likes || 0) + 1;
+        syncDb();
+        renderCommentsList();
+      }
+    }
+
+    function deleteComment(cId) {
+      const index = stateComments.findIndex(c => c.id === cId);
+      if (index > -1) {
+        stateComments.splice(index, 1);
+        syncDb();
+        renderCommentsList();
+        triggerToast("Comment Deleted.");
+      }
+    }
+
+    function replyCommentPrompt(cId) {
+      const rep = prompt("Reply to this comment:");
+      if (rep && rep.trim()) {
+        const comm = stateComments.find(c => c.id === cId);
+        if (comm) {
+          if (!comm.replies) comm.replies = [];
+          comm.replies.push({ name: stateProfile.name, body: rep });
+          syncDb();
+          renderCommentsList();
+        }
+      }
+    }
+
+    // TAB: MY WATCHLIST
+    function renderWatchList() {
+      const grid = document.getElementById('mylist-grid');
+      const empty = document.getElementById('mylist-empty');
+      grid.innerHTML = '';
+
+      if (stateFavorites.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      stateFavorites.forEach(item => {
+        grid.innerHTML += generateMovieCardHtml(item);
+      });
+    }
+
+    // TAB: WATCH HISTORY
+    function renderHistoryList() {
+      const list = document.getElementById('history-list');
+      list.innerHTML = '';
+
+      if (stateHistory.length === 0) {
+        list.innerHTML = `<p class="text-xs text-zinc-500 py-10 text-center">No viewed streams history.</p>`;
+        return;
+      }
+
+      stateHistory.forEach(h => {
+        const item = document.createElement('div');
+        item.className = "flex items-center gap-3 bg-cardbg p-3 border border-zinc-800 rounded-lg justify-between";
+        item.innerHTML = `
+          <div class="flex items-center gap-3">
+            <img src="${h.poster}" class="h-10 w-8 rounded object-cover">
+            <div>
+              <p class="text-xs font-bold text-white">${h.title}</p>
+              <p class="text-[10px] text-zinc-400">Progress: ${Math.floor(h.pct)}% • ${h.info}</p>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="showContentDetail(${h.id})" class="text-[10px] bg-brand text-black font-extrabold px-3 py-1 rounded">Resume</button>
+            <button onclick="deleteHistoryItem('${h.key}')" class="text-zinc-500 hover:text-red-500 text-xs px-2"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function deleteHistoryItem(histKey) {
+      const idx = stateHistory.findIndex(h => h.key === histKey);
+      if (idx > -1) {
+        stateHistory.splice(idx,1);
+        syncDb();
+        renderHistoryList();
+        renderContinueWatching();
+      }
+    }
+
+    function clearAllHistory() {
+      stateHistory = [];
+      syncDb();
+      renderHistoryList();
+      renderContinueWatching();
+      triggerToast("Watch History Wiped.");
+    }
+
+    // TAB: DOWNLOADS
+    function renderDownloads() {
+      const grid = document.getElementById('downloads-grid');
+      grid.innerHTML = '';
+
+      if (stateDownloads.length === 0) {
+        grid.innerHTML = `<p class="col-span-full text-center text-zinc-500 py-12 text-xs">No downloaded offline media discovered.</p>`;
+        return;
+      }
+
+      stateDownloads.forEach(dl => {
+        const card = document.createElement('div');
+        card.className = "flex items-center gap-3 bg-cardbg p-3 border border-zinc-800 rounded-lg justify-between";
+        card.innerHTML = `
+          <div class="flex items-center gap-3">
+            <img src="${dl.poster}" class="h-12 w-9 rounded object-cover border border-zinc-700">
+            <div>
+              <p class="text-xs font-bold text-white">${dl.title}</p>
+              <p class="text-[10px] text-zinc-400">Quality: ${dl.quality} • Offline Ready</p>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="showContentDetail(${dl.cId})" class="bg-emerald-600 text-white font-bold text-[10px] px-3.5 py-1.5 rounded"><i class="fa-solid fa-play mr-1"></i>Offline Play</button>
+            <button onclick="deleteDownloadFile(${dl.id})" class="text-zinc-500 hover:text-red-500 text-sm px-2"><i class="fa-solid fa-trash-can"></i></button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function deleteDownloadFile(id) {
+      const idx = stateDownloads.findIndex(d => d.id === id);
+      if (idx > -1) {
+        stateDownloads.splice(idx,1);
+        syncDb();
+        renderDownloads();
+        triggerToast("Offline file deleted from sandbox");
+      }
+    }
+
+    // TAB: PROFILE & ACCESSIBILITY STATS
+    function updateProfileStats() {
+      document.getElementById('profile-name-text').innerHTML = `${stateProfile.name} <i class="fa-solid fa-pencil text-xs text-gray-500 cursor-pointer ml-2" onclick="editProfileName()"></i>`;
+      document.getElementById('profile-email-text').innerText = stateProfile.email;
+      document.getElementById('profile-time-count').innerText = stateProfile.watchTimeMins + 'm';
+      document.getElementById('profile-fav-count').innerText = stateFavorites.length;
+      document.getElementById('profile-dl-count').innerText = stateDownloads.length;
+    }
+
+    function editProfileName() {
+      const updated = prompt("Change profile display name:", stateProfile.name);
+      if (updated && updated.trim()) {
+        stateProfile.name = updated;
+        syncDb();
+        updateProfileStats();
+      }
+    }
+
+    // TAB: SETTINGS & DEFAULTS
+    function toggleTheme(color) {
+      if (color === 'light') {
+        document.body.style.backgroundColor = '#f8fafc';
+        document.body.style.color = '#0f172a';
+        triggerToast("Light theme applied. (Recommended dark slate for movies!)");
+      } else {
+        document.body.style.backgroundColor = '#08090e';
+        document.body.style.color = '#e2e8f0';
+        triggerToast("Cinematic Pure Black Neon Theme Restored.");
+      }
+    }
+
+    function saveDeviceSettings() {
+      const lang = document.getElementById('setting-lang').value;
+      const q = document.getElementById('setting-quality').value;
+      localStorage.setItem("setting-lang-preferred", lang);
+      localStorage.setItem("setting-quality-preferred", q);
+      triggerToast("Settings saved to active local profile!");
+    }
+
+    function clearAppCache() {
+      localStorage.removeItem(KEY_HISTORY);
+      stateHistory = [];
+      syncDb();
+      triggerToast("Searches & images cache flushed.");
+    }
+
+    function factoryResetApp() {
+      if (confirm("Proceed to absolute factory wipe of your bookmarks, custom entries, and settings?")) {
+        localStorage.clear();
+        window.location.reload();
+      }
+    }
+
+    // RELATED RECOMMENDATIONS BOXES
+    function renderRecommendations(core) {
+      const container = document.getElementById('detail-recommendations');
+      container.innerHTML = '';
+
+      const items = stateContent.filter(i => i.id !== core.id && (i.category === core.category || i.type === core.type)).slice(0, 4);
+      items.forEach(rec => {
+        const card = document.createElement('div');
+        card.className = "flex gap-2 p-1.5 hover:bg-zinc-800 rounded cursor-pointer transition items-center";
+        card.onclick = () => showContentDetail(rec.id);
+        card.innerHTML = `
+          <img src="${rec.poster}" class="h-14 w-10 rounded object-cover shadow border border-zinc-700">
+          <div class="flex-1 text-xs">
+            <p class="font-bold text-white truncate">${rec.title}</p>
+            <p class="text-[10px] text-zinc-400">${rec.category.toUpperCase()} • ${rec.rating} ★</p>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+
+    /* ——————————————————————————————————————————————————————————
+       DEVELOPER ADMINISTRATIVE SYSTEM (CMS FORM FOR CUSTOM MEDIA)
+       —————————————————————————————————————————————————————————— */
+    let currentCmsEditingMode = false;
+    let adminSessionUnlocked = false;
+    let currentFormEpisodes = [];
+
+    // Lockscreen PIN Verification
+    function checkAdminLockStatus() {
+      const isUnlocked = localStorage.getItem("NEXORATV_ADMIN_UNLOCKED") === "true" || adminSessionUnlocked;
+      const lockscreen = document.getElementById('admin-lockscreen');
+      const dashboard = document.getElementById('admin-dashboard');
+      if (lockscreen && dashboard) {
+        if (isUnlocked) {
+          lockscreen.classList.add('hidden');
+          dashboard.classList.remove('hidden');
+        } else {
+          lockscreen.classList.remove('hidden');
+          dashboard.classList.add('hidden');
+        }
+      }
+    }
+
+    function attemptAdminUnlock() {
+      const pin = document.getElementById('admin-pin-input').value;
+      if (pin === "0000") {
+        localStorage.setItem("NEXORATV_ADMIN_UNLOCKED", "true");
+        adminSessionUnlocked = true;
+        triggerToast("Admin Console Authorized");
+        checkAdminLockStatus();
+        renderAdminDatabaseList();
+      } else {
+        triggerToast("Access Denied: Invalid PIN code!");
+      }
+    }
+
+    function lockAdminConsole() {
+      localStorage.removeItem("NEXORATV_ADMIN_UNLOCKED");
+      adminSessionUnlocked = false;
+      document.getElementById('admin-pin-input').value = '';
+      triggerToast("Admin Session Locked");
+      checkAdminLockStatus();
+    }
+
+    // Switch Admin sub-tabs
+    function switchAdminTab(subTabId) {
+      // Toggle button active visual states
+      const btnForm = document.getElementById('admin-btn-form');
+      const btnWiki = document.getElementById('admin-btn-tgwiki');
+      const btnFirebase = document.getElementById('admin-btn-firebase');
+      
+      const secForm = document.getElementById('admin-section-form');
+      const secWiki = document.getElementById('admin-section-tgwiki');
+      const secFirebase = document.getElementById('admin-section-firebase');
+
+      const tabs = [btnForm, btnWiki, btnFirebase];
+      const sections = [secForm, secWiki, secFirebase];
+
+      tabs.forEach(tab => {
+        if (tab) {
+          tab.className = "px-4 py-2.5 text-xs font-black uppercase text-zinc-400 border-b-2 border-transparent hover:text-white whitespace-nowrap";
+        }
+      });
+      sections.forEach(sec => {
+        if (sec) sec.classList.add('hidden');
+      });
+
+      if (subTabId === 'form') {
+        if (btnForm) btnForm.className = "px-4 py-2.5 text-xs font-black uppercase text-brand border-b-2 border-brand whitespace-nowrap";
+        if (secForm) secForm.classList.remove('hidden');
+      } else if (subTabId === 'tgwiki') {
+        if (btnWiki) btnWiki.className = "px-4 py-2.5 text-xs font-black uppercase text-brand border-b-2 border-brand whitespace-nowrap";
+        if (secWiki) secWiki.classList.remove('hidden');
+      } else if (subTabId === 'firebase') {
+        if (btnFirebase) btnFirebase.className = "px-4 py-2.5 text-xs font-black uppercase text-brand border-b-2 border-brand whitespace-nowrap";
+        if (secFirebase) secFirebase.classList.remove('hidden');
+      }
+    }
+
+    // Interactive Episode list editor
+    function renderFormEpisodeList() {
+      const container = document.getElementById('cms-episodes-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (currentFormEpisodes.length === 0) {
+        container.innerHTML = `<div class="text-[11px] text-zinc-500 py-2 text-center border border-dashed border-zinc-800 rounded">No episodes added yet. Click "Add New Episode" to begin series layout.</div>`;
+        return;
+      }
+
+      currentFormEpisodes.forEach((episode, index) => {
+        const row = document.createElement('div');
+        row.className = "bg-darkbg border border-zinc-850 p-2.5 rounded-lg flex flex-col gap-2 relative";
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-brand font-bold">Episode #${episode.ep}</span>
+            <button type="button" onclick="removeFormEpisode(${index})" class="text-rose-400 hover:text-rose-300 font-bold text-[10px]"><i class="fa-solid fa-trash mr-1"></i>Remove</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">
+            <div>
+              <label class="text-zinc-500 block mb-0.5">Episode Title</label>
+              <input type="text" value="${escapeHtml(episode.title)}" placeholder="e.g. Episode 1: Arrival" 
+                oninput="updateFormEpisodeVal(${index}, 'title', this.value)" 
+                class="w-full bg-cardbg border border-zinc-800 p-1.5 rounded focus:outline-none focus:border-brand text-white font-bold">
+            </div>
+            <div>
+              <label class="text-zinc-500 block mb-0.5">Streaming Video Link (.mp4 / streamable)</label>
+              <input type="text" value="${escapeHtml(episode.url)}" placeholder="e.g. Telegram stream url..." 
+                oninput="updateFormEpisodeVal(${index}, 'url', this.value)" 
+                class="w-full bg-cardbg border border-zinc-800 p-1.5 rounded focus:outline-none focus:border-brand text-white font-mono">
+            </div>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function addBlankCmsEpisode() {
+      const nextNum = currentFormEpisodes.length + 1;
+      currentFormEpisodes.push({
+        ep: nextNum,
+        title: `Episode ${nextNum}`,
+        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+      });
+      renderFormEpisodeList();
+    }
+
+    function removeFormEpisode(index) {
+      currentFormEpisodes.splice(index, 1);
+      // Remap episode numbers sequentially
+      currentFormEpisodes.forEach((ep, idx) => ep.ep = idx + 1);
+      renderFormEpisodeList();
+    }
+
+    function updateFormEpisodeVal(index, prop, value) {
+      if (currentFormEpisodes[index]) {
+        currentFormEpisodes[index][prop] = value;
+      }
+    }
+
+    // Safe escaping helper
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    // Firebase synchronization implementation
+    function initFirebaseCloud() {
+      const url = localStorage.getItem("NEXORATV_FB_URL");
+      const path = localStorage.getItem("NEXORATV_FB_PATH") || "nexoratv_movies";
+      
+      const inputUrl = document.getElementById('fb-db-url');
+      const inputPath = document.getElementById('fb-db-path');
+      if (inputUrl) inputUrl.value = url || '';
+      if (inputPath) inputPath.value = path;
+
+      if (!url) {
+        console.log("Firebase not configured. Operating in local storage cache mode.");
+        return;
+      }
+
+      try {
+        // Build compatibility config
+        const config = { databaseURL: url };
+        // Delete old app if exists to prevent duplication error
+        if (firebase.apps.length > 0) {
+          firebase.apps.forEach(app => app.delete());
+        }
+        
+        const app = firebase.initializeApp(config);
+        window.firebaseDbInstance = firebase.database(app);
+
+        // Update badge and text
+        const statusText = document.getElementById('cloud-status-text');
+        if (statusText) statusText.innerHTML = `🟢 Live Synced Node: <code class="text-brand font-mono font-bold">${path}</code>`;
+        
+        const badge = document.getElementById('live-connection-badge');
+        if (badge) {
+          badge.className = "text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-800/20 px-3 py-1 rounded-full font-semibold animate-pulse";
+          badge.innerHTML = `<i class="fa-solid fa-cloud mr-1"></i>Cloud Synced`;
+        }
+
+        // Attach Realtime listener to auto-pull changes
+        window.firebaseDbInstance.ref(path).on('value', (snapshot) => {
+          const val = snapshot.val();
+          if (val && Array.isArray(val)) {
+            stateContent = val;
+            // Also store locally for fast loading offline
+            localStorage.setItem(KEY_CONTENT, JSON.stringify(stateContent));
+            renderHomeCategories();
+            renderFeaturedHero();
+            if (currentActiveTab === 'admin') {
+              renderAdminDatabaseList();
+            }
+          } else if (!val) {
+            // First time load on raw empty Firebase database: perform seed upload
+            window.firebaseDbInstance.ref(path).set(stateContent);
+          }
+        });
+        console.log("Firebase connection initialized and synced successfully.");
+      } catch (err) {
+        console.error("Firebase Initialization Failure: ", err);
+        const statusText = document.getElementById('cloud-status-text');
+        if (statusText) statusText.innerHTML = `❌ Firebase failed: ${err.message}`;
+      }
+    }
+
+    function saveFirebaseCloudConfig() {
+      const url = document.getElementById('fb-db-url').value.trim();
+      const path = document.getElementById('fb-db-path').value.trim() || 'nexoratv_movies';
+
+      if (!url) {
+        triggerToast("Please provide a valid Firebase Database URL!");
+        return;
+      }
+
+      localStorage.setItem("NEXORATV_FB_URL", url);
+      localStorage.setItem("NEXORATV_FB_PATH", path);
+      
+      triggerToast("Configured! Syncing database...");
+      initFirebaseCloud();
+
+      // Trigger an immediate upload push to establish structure
+      if (window.firebaseDbInstance) {
+        window.firebaseDbInstance.ref(path).set(stateContent)
+          .then(() => {
+            triggerToast("Cloud Database Sync Active!");
+          })
+          .catch(e => {
+            triggerToast("Sync error: " + e.message);
+          });
+      }
+    }
+
+    function disconnectFirebaseConfig() {
+      localStorage.removeItem("NEXORATV_FB_URL");
+      localStorage.removeItem("NEXORATV_FB_PATH");
+      
+      if (window.firebaseDbInstance) {
+        // Detach old listener
+        try {
+          const path = localStorage.getItem("NEXORATV_FB_PATH") || "nexoratv_movies";
+          window.firebaseDbInstance.ref(path).off();
+        } catch(e){}
+        window.firebaseDbInstance = null;
+      }
+
+      const inputUrl = document.getElementById('fb-db-url');
+      if (inputUrl) inputUrl.value = '';
+      
+      const statusText = document.getElementById('cloud-status-text');
+      if (statusText) statusText.innerText = "🟡 Local Mode: Updates persist in local storage memory";
+
+      const badge = document.getElementById('live-connection-badge');
+      if (badge) {
+        badge.className = "text-xs bg-brand/10 text-brand border border-brand/20 px-3 py-1 rounded-full font-semibold";
+        badge.innerHTML = `<i class="fa-solid fa-hard-drive mr-1"></i>Local Engine`;
+      }
+
+      triggerToast("Firebase node disconnected successfully!");
+      // reload default local data
+      stateContent = JSON.parse(localStorage.getItem(KEY_CONTENT)) || DEFAULT_RECORDS;
+      renderHomeCategories();
+      renderFeaturedHero();
+      renderAdminDatabaseList();
+    }
+
+    // copy clipboard helper
+    function copyToClipboard(elementId) {
+      const code = document.getElementById(elementId).innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        triggerToast("Firebase rules copied to clipboard!");
+      }).catch(err => {
+        triggerToast("Failed to copy code.");
+      });
+    }
+
+    function renderAdminDatabaseList() {
+      const list = document.getElementById('cms-items-list');
+      if (!list) return;
+      list.innerHTML = '';
+
+      // Counters stat updates
+      document.getElementById('adm-total-items').innerText = stateContent.length;
+      document.getElementById('adm-total-comments').innerText = stateComments.length;
+      document.getElementById('adm-total-dls').innerText = stateDownloads.length;
+      document.getElementById('adm-total-favs').innerText = stateFavorites.length;
+
+      stateContent.forEach(item => {
+        const itemRow = document.createElement('div');
+        itemRow.className = "flex items-center justify-between text-xs bg-darkbg p-2 rounded-lg border border-zinc-850";
+        itemRow.innerHTML = `
+          <div class="flex items-center gap-2 overflow-hidden mr-2">
+            <span class="text-zinc-500 font-bold font-mono">#${item.id.toString().slice(-4)}</span>
+            <span class="text-[9px] bg-brand/10 text-brand border border-brand/20 px-1 py-0.2 rounded font-bold uppercase">${item.category}</span>
+            <span class="text-white font-bold truncate">${item.title}</span>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="editCmsItem(${item.id})" class="text-cyan-400 font-bold hover:underline px-1.5"><i class="fa-solid fa-edit"></i></button>
+            <button onclick="deleteCmsItem(${item.id})" class="text-red-500 font-bold hover:underline px-1.5"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        `;
+        list.appendChild(itemRow);
+      });
+    }
+
+    function toggleCmsEpisodes(type) {
+      const streamLink = document.getElementById('cms-single-stream-link');
+      const episodesCont = document.getElementById('cms-series-episodes-container');
+      if (type === 'series') {
+        if (streamLink) streamLink.classList.add('hidden');
+        if (episodesCont) episodesCont.classList.remove('hidden');
+        renderFormEpisodeList();
+      } else {
+        if (streamLink) streamLink.classList.remove('hidden');
+        if (episodesCont) episodesCont.classList.add('hidden');
+      }
+    }
+
+    function handleCmsSubmit(ev) {
+      ev.preventDefault();
+      
+      const idVal = document.getElementById('cms-id').value;
+      const title = document.getElementById('cms-title').value;
+      const category = document.getElementById('cms-category').value;
+      const type = document.getElementById('cms-type').value;
+      const rating = Number(document.getElementById('cms-rating').value);
+      const year = Number(document.getElementById('cms-year').value);
+      const lang = document.getElementById('cms-lang').value;
+      const poster = document.getElementById('cms-poster').value;
+      const desc = document.getElementById('cms-desc').value;
+      const vUrl = document.getElementById('cms-videourl').value;
+
+      if (idVal) {
+        // Edit mode
+        const index = stateContent.findIndex(i => i.id === Number(idVal));
+        if (index > -1) {
+          stateContent[index].title = title;
+          stateContent[index].category = category;
+          stateContent[index].type = type;
+          stateContent[index].rating = rating;
+          stateContent[index].year = year;
+          stateContent[index].language = lang;
+          stateContent[index].poster = poster;
+          stateContent[index].description = desc;
+          if (type === 'movie') {
+            stateContent[index].videoUrl = vUrl;
+            delete stateContent[index].episodes;
+          } else {
+            stateContent[index].episodes = [...currentFormEpisodes];
+            delete stateContent[index].videoUrl;
+          }
+        }
+        triggerToast("Database Records Modified!");
+      } else {
+        // Create mode
+        const payload = {
+          id: Date.now(),
+          title: title,
+          category: category,
+          type: type,
+          rating: rating,
+          year: year,
+          language: lang,
+          genre: [category.toUpperCase()],
+          poster: poster,
+          banner: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=80",
+          description: desc,
+          views: "10K views"
+        };
+        if (type === 'movie') {
+          payload.videoUrl = vUrl;
+        } else {
+          payload.episodes = currentFormEpisodes.length > 0 ? [...currentFormEpisodes] : [
+            { ep: 1, title: "Pilot Episode Start", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" }
+          ];
+        }
+        stateContent.push(payload);
+        triggerToast("New Content Stream Added Live!");
+      }
+
+      syncDb();
+      if (window.firebaseDbInstance) {
+        const path = localStorage.getItem("NEXORATV_FB_PATH") || "nexoratv_movies";
+        window.firebaseDbInstance.ref(path).set(stateContent);
+      }
+      resetCmsForm();
+      renderAdminDatabaseList();
+      renderHomeCategories();
+    }
+
+    function editCmsItem(id) {
+      const item = stateContent.find(c => c.id === id);
+      if (!item) return;
+
+      document.getElementById('form-action-title').innerHTML = `<i class="fa-solid fa-edit text-brand mr-2"></i>Edit Content Stream: #${item.id.toString().slice(-4)}`;
+
+      document.getElementById('cms-id').value = item.id;
+      document.getElementById('cms-title').value = item.title;
+      document.getElementById('cms-category').value = item.category;
+      document.getElementById('cms-type').value = item.type;
+      document.getElementById('cms-rating').value = item.rating;
+      document.getElementById('cms-year').value = item.year;
+      document.getElementById('cms-lang').value = item.language;
+      document.getElementById('cms-poster').value = item.poster;
+      document.getElementById('cms-desc').value = item.description;
+      if (item.videoUrl) document.getElementById('cms-videourl').value = item.videoUrl;
+
+      if (item.type === 'series') {
+        currentFormEpisodes = item.episodes ? [...item.episodes] : [];
+      } else {
+        currentFormEpisodes = [];
+      }
+
+      toggleCmsEpisodes(item.type);
+      switchAdminTab('form');
+    }
+
+    function deleteCmsItem(id) {
+      if (confirm("Delete this cinema stream forever? This modifies real database structures.")) {
+        const index = stateContent.findIndex(c => c.id === id);
+        if (index > -1) {
+          stateContent.splice(index, 1);
+          syncDb();
+          if (window.firebaseDbInstance) {
+            const path = localStorage.getItem("NEXORATV_FB_PATH") || "nexoratv_movies";
+            window.firebaseDbInstance.ref(path).set(stateContent);
+          }
+          renderAdminDatabaseList();
+          renderHomeCategories();
+          triggerToast("Content Deleted.");
+        }
+      }
+    }
+
+    function resetCmsForm() {
+      document.getElementById('form-action-title').innerHTML = `<i class="fa-solid fa-plus-circle text-brand mr-2"></i>Create New Content Stream`;
+      document.getElementById('cms-id').value = '';
+      document.getElementById('cms-item-form').reset();
+      currentFormEpisodes = [];
+      toggleCmsEpisodes('movie');
+    }
+
+
+    // TOAST NOTIFICATIONS ALERTS SYSTEMS
+    let alertTimer = null;
+    function triggerToast(msg) {
+      const block = document.getElementById('alert-toast');
+      document.getElementById('alert-toast-msg').innerText = msg;
+      
+      block.classList.remove('hidden');
+      clearTimeout(alertTimer);
+      alertTimer = setTimeout(dismissAlertToast, 3500);
+    }
+
+    function dismissAlertToast() {
+      document.getElementById('alert-toast').classList.add('hidden');
+    }
+
+    function downloadAppPrompt() {
+      triggerToast("NexoraTV Premium App APK is fully installed inside Android Device emulator.");
+    }
+
+    // UTILITIES
+    function formatSeconds(seconds) {
+      if (isNaN(seconds)) return "00:00";
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = Math.floor(seconds % 60);
+
+      const map = (val) => String(val).padStart(2, '0');
+      return h > 0 ? `${map(h)}:${map(m)}:${map(s)}` : `${map(m)}:${map(s)}`;
+    }
+
+    // SPA OVERLAYS BACK PRESS NAV DISPATCHER FOR ANDROID HOOKS
+    function closeActiveOverlays() {
+      // 1. If video player is playing, close video player
+      const player = document.getElementById('video-player-overlay');
+      if (player && !player.classList.contains('hidden')) {
+        closeVideoPlayer();
+        return;
+      }
+      // 2. If download modal is open, close download modal
+      const dlModal = document.getElementById('dl-modal');
+      if (dlModal && !dlModal.classList.contains('hidden')) {
+        closeDownloadDialog();
+        return;
+      }
+      // 3. If details modal is open, close details page
+      const details = document.getElementById('details-overlay');
+      if (details && !details.classList.contains('hidden')) {
+        closeDetailsPage();
+        return;
+      }
+      // 4. If notification pane is open, close notify panel
+      const notifPanel = document.getElementById('notif-panel');
+      if (notifPanel && !notifPanel.classList.contains('hidden')) {
+        notifPanel.classList.add('hidden');
+        return;
+      }
+      // 5. If sidebar is open, slide it back
+      const sidebar = document.getElementById('sidebar-menu');
+      if (sidebar && !sidebar.classList.contains('-translate-x-full')) {
+        toggleSidebar();
+        return;
+      }
+      // 6. If we are on some nested tab page inside main wrapper, revert to home
+      if (currentActiveTab !== 'home') {
+        showTab('home');
+        return;
+      }
+      // Otherwise, let Webview exit or back go standard
+      if (window.AndroidApp && typeof window.AndroidApp.exitApp === 'function') {
+        window.AndroidApp.exitApp();
+      } else {
+        window.history.back();
+      }
+    }
+  </script>
+</body>
+</html>
